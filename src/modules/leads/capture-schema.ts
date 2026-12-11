@@ -49,6 +49,8 @@ export const captureSchema = z.object({
   ip: z.string().max(64).optional(),
   userAgent: z.string().max(500).optional(),
   externalId: z.string().max(200).optional(),
+  /** Consent source label; defaults to website_form:{kind}. CRM manual add passes e.g. crm_manual:walk_in. */
+  consentSource: z.string().max(80).optional(),
   consent: z.object({
     purposes: z.array(z.enum(CONSENT_PURPOSES)).default(['data_processing', 'transactional']),
     noticeVersion: z.string().max(40).default('site-v1'),

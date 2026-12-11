@@ -14,7 +14,7 @@ describe('queue registry', () => {
   });
 
   it('schedules crons in IST', () => {
-    expect(SCHEDULES['digest.daily']).toEqual({ cron: '0 8 * * *', tz: 'Asia/Kolkata' });
+    expect(SCHEDULES['digest.daily']).toEqual({ cron: '30 8 * * *', tz: 'Asia/Kolkata' });
     for (const s of Object.values(SCHEDULES)) expect(s?.tz).toBe('Asia/Kolkata');
   });
 });

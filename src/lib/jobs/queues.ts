@@ -14,6 +14,8 @@ export interface QueuePayloads {
   'lead.route': { orgId: string; leadId: string };
   'lead.sla': { orgId: string; leadId: string; level: number };
   'lead.ack': { orgId: string; leadId: string };
+  'lead.score': { orgId: string; leadId: string };
+  'lead.score.nightly': Record<string, never>;
   'match.listing': { orgId: string; listingId: string };
   'match.requirement': { orgId: string; requirementId: string };
   'notify.send': { orgId: string; userId: string; notificationId: string };
@@ -43,12 +45,14 @@ export type QueueName = keyof QueuePayloads;
 /** Queues that run on a cron schedule (IST). */
 export const SCHEDULES: Partial<Record<QueueName, { cron: string; tz: string }>> = {
   'reminder.tick': { cron: '* * * * *', tz: 'Asia/Kolkata' },
-  'digest.daily': { cron: '0 8 * * *', tz: 'Asia/Kolkata' },
+  'digest.daily': { cron: '30 8 * * *', tz: 'Asia/Kolkata' },
   'lease.renewal': { cron: '30 7 * * *', tz: 'Asia/Kolkata' },
+  'lead.score.nightly': { cron: '15 2 * * *', tz: 'Asia/Kolkata' },
 };
 
 export const QUEUE_NAMES = [
   'system.ping', 'notifications.deliver', 'lead.ingest', 'lead.route', 'lead.sla', 'lead.ack',
+  'lead.score', 'lead.score.nightly',
   'match.listing', 'match.requirement', 'notify.send', 'reminder.tick', 'digest.daily', 'lease.renewal',
   'deposit.statement', 'msg.send', 'msg.broadcast', 'call.post', 'ai.task', 'import.run', 'export.run',
   'pdf.render', 'media.process', 'workflow.run', 'ads.conversion', 'ads.audience', 'portal.syndicate',

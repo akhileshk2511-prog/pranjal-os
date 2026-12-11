@@ -4,8 +4,10 @@ import postgres from 'postgres';
 import * as schema from '@/db/schema';
 import { seedCore, truncateAll, DEMO_USERS } from './core';
 import { seedPms } from './pms';
+import { seedPipelines } from './pipelines';
 import { seedRequirements } from './requirements';
 import { seedContent } from './content';
+import { seedLeads } from './leads';
 
 export async function runSeed(url: string, demoPassword: string) {
   const client = postgres(url, { max: 1, onnotice: () => {} });
@@ -13,11 +15,13 @@ export async function runSeed(url: string, demoPassword: string) {
   try {
     await truncateAll(db);
     const core = await seedCore(db, demoPassword);
+    const pipelines = await seedPipelines(db, core.orgId); // M4: before any lead seed
     const pms = await seedPms(db, core);
     // M2 matching demo: keep this last (needs listings from the PMS seed).
     const requirements = await seedRequirements(db, core);
     const content = await seedContent(db, core.orgId); // M3 area guides
-    return { core, users: DEMO_USERS.length, pms, requirements, content };
+    const leadSeed = await seedLeads(db, core); // M4: 600 leads with timelines (needs listings + pipelines)
+    return { core, users: DEMO_USERS.length, pipelines: Object.keys(pipelines.pipelines).length, pms, requirements, content, leads: leadSeed };
   } finally {
     await client.end();
   }

@@ -11,6 +11,7 @@ import { parseFile, validateRows } from './parse';
 import { specFor, type ImportEntity } from './specs';
 import type { ListingImportRow } from './targets/listings-spec';
 import type { OwnerImportRow } from './targets/owners-spec';
+import { commitLeads } from './targets/leads-commit';
 import type { ImportProgress, Mapping, RowError } from './types';
 
 export const BATCH_SIZE = 100;
@@ -210,6 +211,7 @@ const commitOwners: Committer<OwnerImportRow> = async (tx, rows, ctx) => {
 const COMMITTERS: Record<ImportEntity, Committer<never>> = {
   listings: commitListings as Committer<never>,
   owners: commitOwners as Committer<never>,
+  leads: commitLeads as Committer<never>,
 };
 
 // -------------------------------------------------------------------------------------------- runner

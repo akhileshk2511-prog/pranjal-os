@@ -40,6 +40,8 @@ export interface AssignDecision {
   userId: string | null;
   reason: 'rule' | 'sticky' | 'fallback';
   note: string;
+  /** Routing rule that matched, when the M4 engine decided. */
+  ruleId?: string | null;
 }
 export type AssignHook = (ctx: AssignContext) => Promise<AssignDecision>;
 
@@ -67,10 +69,24 @@ export const defaultAssign: AssignHook = async ({ tx, listing, previousOwnerUser
   return { userId: id, reason: 'fallback', note: id ? 'Round robin across available agents' : 'No available agent: orphan lead' };
 };
 
-let assignHook: AssignHook = defaultAssign;
-/** M4's routing engine calls this once at startup to take over assignment. */
-export function setAssignHook(hook: AssignHook): void {
+let assignHook: AssignHook | null = null;
+/** Override assignment (tests). When unset, the routing rule engine in ./assign is loaded on first use. */
+export function setAssignHook(hook: AssignHook | null): void {
   assignHook = hook;
+}
+/** "website" to "Website", "99acres" stays as is: for the assignee toast. */
+function sourceLabel(key: string): string {
+  return key ? key.charAt(0).toUpperCase() + key.slice(1).replaceAll('_', ' ') : 'an unknown source';
+}
+
+async function resolveAssignHook(): Promise<AssignHook> {
+  if (assignHook) return assignHook;
+  try {
+    return (await import('./assign')).routingAssign;
+  } catch (e) {
+    console.warn('[capture] routing engine unavailable, using default assignment', e);
+    return defaultAssign;
+  }
 }
 
 // ---------- requirement inference ----------
@@ -332,7 +348,7 @@ export async function captureLead(raw: CaptureInput): Promise<CaptureResult> {
       leadId = l!.id;
       isNew = true;
 
-      const decision = await assignHook({ tx, orgId: p.orgId, leadId, listing: listing ?? null, previousOwnerUserId: prev?.ownerUserId ?? null });
+      const decision = await (await resolveAssignHook())({ tx, orgId: p.orgId, leadId, listing: listing ?? null, previousOwnerUserId: prev?.ownerUserId ?? null });
       ownerUserId = decision.userId;
       if (ownerUserId) {
         await tx.update(leads).set({ ownerUserId, assignedAt: now, timeToAssignSeconds: 0 }).where(eq(leads.id, leadId));
@@ -341,6 +357,7 @@ export async function captureLead(raw: CaptureInput): Promise<CaptureResult> {
         organisationId: p.orgId,
         leadId,
         toUserId: ownerUserId,
+        ruleId: decision.ruleId ?? null,
         reason: decision.reason,
         note: decision.note,
         latencyMs: Math.round(performance.now() - t0),
@@ -382,7 +399,7 @@ export async function captureLead(raw: CaptureInput): Promise<CaptureResult> {
         contactId,
         purpose,
         status: 'granted' as const,
-        source: `website_form:${p.kind}`,
+        source: p.consentSource ?? `website_form:${p.kind}`,
         noticeVersion: p.consent.noticeVersion,
         evidence: { pageUrl: p.consent.pageUrl ?? p.landingPage, ip: p.ip, text: p.consent.text },
       })),
@@ -423,8 +440,8 @@ export async function captureLead(raw: CaptureInput): Promise<CaptureResult> {
     publish(topics.orgLeads(p.orgId), out.isNew ? 'lead.created' : 'lead.reengaged', payload),
     out.ownerUserId
       ? toastUser(out.ownerUserId, {
-          title: out.isNew ? `New lead: ${p.name}` : `${p.name} enquired again`,
-          description: `${out.leadCode}${out.listingCode ? ` on ${out.listingCode}` : ''}, from ${p.source}`,
+          title: out.isNew ? `New lead from ${sourceLabel(p.source)} assigned to you` : `${p.name} enquired again`,
+          description: `${p.name}, ${out.leadCode}${out.listingCode ? ` on ${out.listingCode}` : ''}`,
           tone: 'info',
         })
       : Promise.resolve(),

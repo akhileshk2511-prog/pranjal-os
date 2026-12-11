@@ -9,6 +9,7 @@ import { Kbd } from '@/components/ui/kbd';
 import { Skeleton } from '@/components/ui/skeleton';
 import { requireSession } from '@/lib/auth';
 import { formatDate } from '@/lib/format';
+import { MyDayWidget, tasksDueValue } from '@/modules/tasks/components/my-day-widget';
 
 export const metadata: Metadata = { title: 'My day' };
 
@@ -29,6 +30,10 @@ async function Greeting() {
       description={`${formatDate(now)}. ${session.roleName} at ${session.orgName}.`}
     />
   );
+}
+
+async function TasksDueTile() {
+  return <StatTile label="Tasks due" value={String(await tasksDueValue())} hint="Today and overdue" />;
 }
 
 const CHECKLIST = [
@@ -56,9 +61,16 @@ export default function MyDayPage() {
         <StatTile label="New leads today" hint="Live from M4" />
         <StatTile label="Calls made" hint="Live from M6" />
         <StatTile label="Visits today" hint="Live from M8" />
-        <StatTile label="Tasks due" hint="Live from M4" />
+        <Suspense fallback={<StatTile label="Tasks due" />}>
+          <TasksDueTile />
+        </Suspense>
       </section>
       <div className="grid gap-4 px-4 py-6 md:grid-cols-3 md:px-6">
+        <div className="md:col-span-2">
+          <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+            <MyDayWidget />
+          </Suspense>
+        </div>
         <Card className="md:col-span-2">
           <CardHeader>
             <CardTitle>Getting started</CardTitle>
