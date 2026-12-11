@@ -14,9 +14,11 @@ export function navForSession(session: Session): NavGroup[] {
   })).filter((g) => g.items.length > 0);
 }
 
-export function buildShellData(session: Session, sidebarCollapsed: boolean): ShellData {
+export function buildShellData(session: Session, sidebarCollapsed: boolean, availability: ShellData['user']['availability'] = 'available'): ShellData {
   return {
     user: {
+      id: session.userId,
+      availability,
       fullName: session.fullName,
       email: session.email,
       roleName: session.roleName,

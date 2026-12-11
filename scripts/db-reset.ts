@@ -16,7 +16,6 @@ const journal = JSON.parse(readFileSync(join(dir, 'meta/_journal.json'), 'utf8')
 const sql = postgres(url, { onnotice: () => {}, max: 1 });
 const t0 = Date.now();
 await sql.unsafe('DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;');
-await sql.unsafe('DROP SCHEMA IF EXISTS pgboss CASCADE;');
 for (const e of journal.entries) {
   const text = readFileSync(join(dir, `${e.tag}.sql`), 'utf8');
   for (const stmt of text.split('--> statement-breakpoint')) {

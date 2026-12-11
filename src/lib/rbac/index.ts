@@ -2,7 +2,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { AppModule, DataScope, PermAction, RoleKey, Session } from '@/lib/auth/types';
-import { DEFAULT_FIELD_RULES, type FieldAccess } from './matrix';
+import { DEFAULT_FIELD_RULES, type FieldAccess, type FieldRules } from './matrix';
 
 export { DEFAULT_PERMISSIONS, DEFAULT_FIELD_RULES, ROLE_META, ALL_MODULES, ALL_ACTIONS } from './matrix';
 
@@ -58,19 +58,26 @@ function maskValue(field: string, value: unknown): unknown {
   return '••••';
 }
 
-export function fieldAccess(session: Pick<Session, 'roleKey' | 'isSuperAdmin'>, entity: string, field: string): FieldAccess {
+type FieldSession = Pick<Session, 'roleKey' | 'isSuperAdmin' | 'fieldRules'>;
+
+/** Field rules for a session: the DB rules loaded at sign-in, else the role defaults. */
+export function fieldRulesFor(session: FieldSession): FieldRules {
+  return session.fieldRules ?? DEFAULT_FIELD_RULES[session.roleKey as RoleKey] ?? {};
+}
+
+export function fieldAccess(session: FieldSession, entity: string, field: string): FieldAccess {
   if (session.isSuperAdmin) return 'edit';
-  return DEFAULT_FIELD_RULES[session.roleKey as RoleKey]?.[entity]?.[field] ?? 'edit';
+  return fieldRulesFor(session)[entity]?.[field] ?? 'edit';
 }
 
 /** Returns a copy of row with masked/hidden fields applied for this session's role. */
 export function applyFieldMask<T extends Record<string, unknown>>(
-  session: Pick<Session, 'roleKey' | 'isSuperAdmin'>,
+  session: FieldSession,
   entity: string,
   row: T,
 ): T {
   if (session.isSuperAdmin) return row;
-  const rules = DEFAULT_FIELD_RULES[session.roleKey]?.[entity];
+  const rules = fieldRulesFor(session)[entity];
   if (!rules) return row;
   const out: Record<string, unknown> = { ...row };
   for (const [field, access] of Object.entries(rules)) {

@@ -32,7 +32,12 @@ export interface Session {
   isSuperAdmin: boolean;
   locale: 'en' | 'hi' | 'mr';
   permissions: PermissionMap;
+  /** Field rules loaded from field_permissions (entity -> field -> access). Undefined means use the role defaults. */
+  fieldRules?: FieldRuleMap;
 }
+
+export type FieldAccessLevel = 'hidden' | 'masked' | 'read' | 'edit';
+export type FieldRuleMap = Record<string, Record<string, FieldAccessLevel>>;
 
 // Agreed exports (lane A implements, other lanes import):
 //   '@/lib/auth'  -> getSession(): Promise<Session | null>; requireSession(): Promise<Session> (redirects to /login)

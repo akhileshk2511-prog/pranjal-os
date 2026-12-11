@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import {
-  Bell, ChevronsLeft, ChevronsRight, LogOut, Menu as MenuIcon, Moon, Plus, Search, Sun, UserRound, Zap,
+  Activity, Bell, ChevronsLeft, ChevronsRight, LogOut, Menu as MenuIcon, Moon, Plus, Search, Sun, UserRound, Zap,
 } from 'lucide-react';
 import { Logo } from '@/components/brand/logo';
 import { Avatar, AvatarFallback, AvatarImage, initials } from '@/components/ui/avatar';
@@ -22,6 +22,10 @@ import { CREATE_KEYS, PALETTE_ACTIONS } from '@/lib/shortcuts/registry';
 import { useGlobalShortcuts } from '@/lib/shortcuts/use-global-shortcuts';
 import { cn } from '@/lib/utils';
 import { signOutAction } from '@/app/(app)/app/actions';
+import { PerfPanel } from '@/components/dev/perf-panel';
+import { setMyAvailability } from '@/modules/admin/profile-actions';
+import { toast } from 'sonner';
+import { RealtimeToasts } from './realtime-toasts';
 import { CommandPalette } from './command-palette';
 import { GO_KEYS, type NavGroup, type NavItem } from './nav-config';
 import { NAV_ICONS } from './nav-icons';
@@ -87,18 +91,32 @@ function NavTree({ nav, collapsed, pathname, onNavigate }: { nav: NavGroup[]; co
   );
 }
 
-function AvailabilityToggle({ collapsed }: { collapsed: boolean }) {
-  // Persisted to users.availability with routing in M4. Local state until then.
-  const [value, setValue] = React.useState('available');
+type Availability = ShellData['user']['availability'];
+const AVAILABILITY_LABEL: Record<Availability, string> = { available: 'Available', away: 'Away', on_leave: 'On leave', offline: 'Offline' };
+
+function AvailabilityToggle({ collapsed, initial }: { collapsed: boolean; initial: Availability }) {
+  const [value, setValue] = React.useState<Availability>(initial);
+  const [, startTransition] = React.useTransition();
   if (collapsed) return null;
   const dot = value === 'available' ? 'bg-success' : value === 'away' ? 'bg-warning' : 'bg-neutral-400';
-  const label = value === 'available' ? 'Available' : value === 'away' ? 'Away' : 'On leave';
+  const onChange = (next: string) => {
+    const prev = value;
+    const v = next as Availability;
+    setValue(v); // optimistic; routing reads this from the server
+    startTransition(async () => {
+      const res = await setMyAvailability({ availability: v });
+      if (!res.ok) {
+        setValue(prev);
+        toast.error('Could not update your availability', { description: res.error });
+      }
+    });
+  };
   return (
-    <Select value={value} onValueChange={setValue}>
+    <Select value={value} onValueChange={onChange}>
       <SelectTrigger aria-label="Your availability" className="h-8">
         <span className="flex items-center gap-2">
           <span className={cn('size-2 rounded-full', dot)} aria-hidden />
-          <SelectValue>{label}</SelectValue>
+          <SelectValue>{AVAILABILITY_LABEL[value]}</SelectValue>
         </span>
       </SelectTrigger>
       <SelectContent>
@@ -108,6 +126,12 @@ function AvailabilityToggle({ collapsed }: { collapsed: boolean }) {
       </SelectContent>
     </Select>
   );
+}
+
+async function pingWorker() {
+  const res = await fetch('/api/dev/ping', { method: 'POST' });
+  if (!res.ok) toast.error('Worker ping failed', { description: 'Is the worker running? Start it with pnpm dev or pnpm worker.' });
+  else toast('Ping sent to the background worker', { description: 'A reply toast should arrive within 2 seconds.' });
 }
 
 function UserMenu({ data }: { data: ShellData }) {
@@ -137,6 +161,11 @@ function UserMenu({ data }: { data: ShellData }) {
         <DropdownMenuItem className="sm:hidden" onSelect={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
           <Moon /> {resolvedTheme === 'dark' ? 'Light mode' : 'Dark mode'}
         </DropdownMenuItem>
+        {process.env.NODE_ENV !== 'production' ? (
+          <DropdownMenuItem onSelect={() => void pingWorker()}>
+            <Activity /> Test background worker
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSeparator />
         <form action={signOutAction}>
           <DropdownMenuItem asChild>
@@ -281,7 +310,7 @@ export function AppShell({ data, children }: { data: ShellData; children: React.
           <NavTree nav={data.nav} collapsed={collapsed} pathname={pathname} />
         </nav>
         <div className={cn('flex flex-col gap-2 border-t border-border p-2', collapsed && 'items-center')}>
-          <AvailabilityToggle collapsed={collapsed} />
+          <AvailabilityToggle collapsed={collapsed} initial={data.user.availability} />
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
@@ -313,7 +342,7 @@ export function AppShell({ data, children }: { data: ShellData; children: React.
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-sm border border-border bg-bg px-3 text-left text-ui text-fg-muted transition-colors hover:border-neutral-300 focus-visible:outline-2 focus-visible:outline-ring md:max-w-md max-md:h-11"
+            className="flex h-9 min-w-0 items-center gap-2 rounded-sm border border-border bg-bg px-3 text-left text-ui text-fg-muted transition-colors hover:border-neutral-300 focus-visible:outline-2 focus-visible:outline-ring sm:flex-1 md:max-w-md max-md:h-11 max-sm:size-11 max-sm:shrink-0 max-sm:justify-center max-sm:px-0"
             aria-label="Search leads, listings, people or actions"
           >
             <Search className="size-4 shrink-0" aria-hidden />
@@ -334,7 +363,8 @@ export function AppShell({ data, children }: { data: ShellData; children: React.
         <main id="main" tabIndex={-1} className="min-w-0 flex-1 pb-20 outline-none md:pb-0">
           {children}
         </main>
-        {/* SLOT: lane C dev perf panel mounts here (development only). */}
+        {process.env.NODE_ENV !== 'production' ? <PerfPanel /> : null}
+        <RealtimeToasts userId={data.user.id} />
       </div>
 
       {/* Mobile bottom nav */}

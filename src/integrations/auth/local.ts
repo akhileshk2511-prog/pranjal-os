@@ -4,10 +4,10 @@ import 'server-only';
 import { and, eq, gt, isNull, or, sql } from 'drizzle-orm';
 import { ownerDb } from '@/db/client';
 import {
-  organisations, otpChallenges, rolePermissions, roles, teamMembers, userCredentials, userSessions, users,
+  fieldPermissions, organisations, otpChallenges, rolePermissions, roles, teamMembers, userCredentials, userSessions, users,
 } from '@/db/schema';
 import { generateOtp, generateToken, hashToken, normalizePhone, safeEqualHex, verifyPassword } from '@/lib/auth/crypto';
-import type { AppModule, DataScope, PermAction, PermissionMap, RoleKey, Session } from '@/lib/auth/types';
+import type { AppModule, DataScope, FieldAccessLevel, FieldRuleMap, PermAction, PermissionMap, RoleKey, Session } from '@/lib/auth/types';
 import type { AuthAdapter, AuthResult, IssuedSession, SessionMeta, SessionSummary } from './types';
 
 const SESSION_DAYS = 30;
@@ -73,6 +73,17 @@ export async function loadPermissions(roleId: string): Promise<PermissionMap> {
   for (const r of rows) {
     (map[r.module as AppModule] ??= {})[r.action as PermAction] = r.scope as DataScope;
   }
+  return map;
+}
+
+/** Field rules for a role, read on every request so permission edits apply on the next request. */
+export async function loadFieldRules(roleId: string): Promise<FieldRuleMap> {
+  const rows = await ownerDb()
+    .select({ entity: fieldPermissions.entity, field: fieldPermissions.field, access: fieldPermissions.access })
+    .from(fieldPermissions)
+    .where(and(eq(fieldPermissions.roleId, roleId), isNull(fieldPermissions.deletedAt)));
+  const map: FieldRuleMap = {};
+  for (const r of rows) (map[r.entity] ??= {})[r.field] = r.access as FieldAccessLevel;
   return map;
 }
 
@@ -198,9 +209,10 @@ export const localAuth: AuthAdapter = {
       )
       .limit(1);
     if (!row) return null;
-    const [teams, permissions] = await Promise.all([
+    const [teams, permissions, fieldRules] = await Promise.all([
       db.select({ teamId: teamMembers.teamId }).from(teamMembers).where(and(eq(teamMembers.userId, row.u.id), isNull(teamMembers.deletedAt))),
       loadPermissions(row.r.id),
+      loadFieldRules(row.r.id),
     ]);
     // Touch at most once a minute to keep writes cheap (condition evaluated in SQL).
     void db
@@ -224,6 +236,7 @@ export const localAuth: AuthAdapter = {
       isSuperAdmin: row.u.isSuperAdmin,
       locale,
       permissions,
+      fieldRules,
     };
     return session;
   },

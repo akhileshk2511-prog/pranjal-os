@@ -54,11 +54,11 @@ test.describe('M1 smoke', () => {
     expect(ms).toBeLessThan(2000);
   });
 
-  // Needs the shell to mount useRealtime(user topic) and show Sonner toasts (lane B wiring).
-  test.fixme('background worker ping comes back as a toast in under 2 s', async ({ page }) => {
+  test('background worker ping comes back as a toast in under 2 s', async ({ page }) => {
+    // Listen before login: the shell opens its realtime stream as soon as it renders.
+    const streamOpen = page.waitForResponse((r) => r.url().includes('/api/realtime') && r.status() === 200, { timeout: 15_000 });
     await login(page, DEMO_USERS.director);
-    // Wait for the shell to open its realtime stream, then ping.
-    await page.waitForResponse((r) => r.url().includes('/api/realtime') && r.status() === 200, { timeout: 10_000 });
+    await streamOpen;
     const t0 = Date.now();
     const res = await page.request.post('/api/dev/ping');
     expect(res.ok()).toBeTruthy();

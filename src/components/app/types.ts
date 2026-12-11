@@ -1,6 +1,8 @@
 import type { NavGroup } from './nav-config';
 
 export interface ShellUser {
+  id: string;
+  availability: 'available' | 'away' | 'on_leave' | 'offline';
   fullName: string;
   email: string;
   roleName: string;
