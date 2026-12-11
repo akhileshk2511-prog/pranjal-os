@@ -3,3 +3,8 @@ node_modules
 .env
 .env.local
 *.log
+next-env.d.ts
+.env*.local
+test-results
+playwright-report
+*.tsbuildinfo
