@@ -5,6 +5,7 @@ import * as schema from '@/db/schema';
 import { seedCore, truncateAll, DEMO_USERS } from './core';
 import { seedPms } from './pms';
 import { seedRequirements } from './requirements';
+import { seedContent } from './content';
 
 export async function runSeed(url: string, demoPassword: string) {
   const client = postgres(url, { max: 1, onnotice: () => {} });
@@ -15,7 +16,8 @@ export async function runSeed(url: string, demoPassword: string) {
     const pms = await seedPms(db, core);
     // M2 matching demo: keep this last (needs listings from the PMS seed).
     const requirements = await seedRequirements(db, core);
-    return { core, users: DEMO_USERS.length, pms, requirements };
+    const content = await seedContent(db, core.orgId); // M3 area guides
+    return { core, users: DEMO_USERS.length, pms, requirements, content };
   } finally {
     await client.end();
   }

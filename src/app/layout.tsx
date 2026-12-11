@@ -5,7 +5,7 @@ import './globals.css';
 const jakarta = Plus_Jakarta_Sans({
   variable: '--font-jakarta',
   subsets: ['latin'],
-  weight: ['600', '700', '800'],
+  // Variable font: one file covers 600 to 800 (was three static files).
   display: 'swap',
 });
 

@@ -40,8 +40,8 @@ test.describe('M2 matching', () => {
   test('imports the 200-row CSV with progress and an error report (dry run)', async ({ page }) => {
     await login(page, DEMO_USERS.director);
     await page.goto('/app/listings');
-    const importBtn = page.getByRole('button', { name: 'Import', exact: true });
-    test.skip(!(await importBtn.isVisible().catch(() => false)), 'ImportDialog is not mounted on the listings page yet');
+    const importBtn = page.getByRole('button', { name: 'Import', exact: true }).filter({ visible: true });
+    await expect(importBtn).toBeVisible({ timeout: 15_000 });
     await importBtn.click();
 
     const dialog = page.getByTestId('import-dialog');
