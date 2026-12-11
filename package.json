@@ -61,7 +61,7 @@
     "vitest": "^5.1.2"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "concurrently -k -n web,worker -c blue,magenta \"next dev\" \"pnpm worker:watch\"",
     "dev:web": "next dev",
     "build": "next build",
     "start": "next start",
@@ -71,7 +71,23 @@
     "db:migrate": "drizzle-kit migrate",
     "db:check": "drizzle-kit check",
     "db:reset": "tsx scripts/db-reset.ts",
-    "db:rls": "tsx scripts/gen-rls.ts"
+    "db:rls": "tsx scripts/gen-rls.ts",
+    "predev": "tsx scripts/check-env.ts",
+    "worker": "tsx --conditions=react-server worker.ts",
+    "worker:watch": "tsx watch --conditions=react-server worker.ts",
+    "check:env": "tsx scripts/check-env.ts",
+    "ping": "tsx --conditions=react-server scripts/ping-roundtrip.ts",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "playwright test",
+    "test:e2e": "playwright test",
+    "lhci": "lhci autorun",
+    "size": "tsx scripts/check-bundle-size.ts",
+    "check": "pnpm typecheck && pnpm lint && pnpm test:unit",
+    "check:em-dash": "tsx scripts/check-em-dash.ts",
+    "db:seed": "tsx scripts/db-seed.ts",
+    "db:fresh": "pnpm db:reset && pnpm db:seed"
   },
   "packageManager": "pnpm@10.28.0",
   "engines": {

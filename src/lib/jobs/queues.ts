@@ -1,0 +1,61 @@
+// Typed registry of every pg-boss queue (architecture.md section 10).
+// Payload types start loose for queues not built yet; tighten them in the milestone that implements each queue.
+
+export interface ToastPayload {
+  title: string;
+  description?: string;
+  tone?: 'info' | 'success' | 'warning' | 'error';
+}
+
+export interface QueuePayloads {
+  'system.ping': { orgId: string; userId: string; sentAt: number };
+  'notifications.deliver': { orgId: string; userId: string; toast: ToastPayload; notificationId?: string };
+  'lead.ingest': { orgId: string; source: string; payload: Record<string, unknown> };
+  'lead.route': { orgId: string; leadId: string };
+  'lead.sla': { orgId: string; leadId: string; level: number };
+  'lead.ack': { orgId: string; leadId: string };
+  'match.listing': { orgId: string; listingId: string };
+  'match.requirement': { orgId: string; requirementId: string };
+  'notify.send': { orgId: string; userId: string; notificationId: string };
+  'reminder.tick': Record<string, never>;
+  'digest.daily': Record<string, never>;
+  'lease.renewal': Record<string, never>;
+  'deposit.statement': { orgId: string; leaseId: string };
+  'msg.send': { orgId: string; messageId: string };
+  'msg.broadcast': { orgId: string; broadcastId: string };
+  'call.post': { orgId: string; callId: string };
+  'ai.task': { orgId: string; kind: string; input: Record<string, unknown> };
+  'import.run': { orgId: string; userId: string; importId: string };
+  'export.run': { orgId: string; userId: string; exportId: string };
+  'pdf.render': { orgId: string; kind: string; entityId: string };
+  'media.process': { orgId: string; mediaId: string };
+  'workflow.run': { orgId: string; workflowRunId: string };
+  'ads.conversion': { orgId: string; conversionEventId: string };
+  'ads.audience': { orgId: string; audienceSyncId: string };
+  'portal.syndicate': { orgId: string; listingId: string };
+  'report.scheduled': { orgId: string; scheduleId: string };
+  'cache.revalidate': { tags: string[] };
+  'webhook.deliver': { orgId: string; deliveryId: string };
+}
+
+export type QueueName = keyof QueuePayloads;
+
+/** Queues that run on a cron schedule (IST). */
+export const SCHEDULES: Partial<Record<QueueName, { cron: string; tz: string }>> = {
+  'reminder.tick': { cron: '* * * * *', tz: 'Asia/Kolkata' },
+  'digest.daily': { cron: '0 8 * * *', tz: 'Asia/Kolkata' },
+  'lease.renewal': { cron: '30 7 * * *', tz: 'Asia/Kolkata' },
+};
+
+export const QUEUE_NAMES = [
+  'system.ping', 'notifications.deliver', 'lead.ingest', 'lead.route', 'lead.sla', 'lead.ack',
+  'match.listing', 'match.requirement', 'notify.send', 'reminder.tick', 'digest.daily', 'lease.renewal',
+  'deposit.statement', 'msg.send', 'msg.broadcast', 'call.post', 'ai.task', 'import.run', 'export.run',
+  'pdf.render', 'media.process', 'workflow.run', 'ads.conversion', 'ads.audience', 'portal.syndicate',
+  'report.scheduled', 'cache.revalidate', 'webhook.deliver',
+] as const satisfies readonly QueueName[];
+
+// Compile-time check that QUEUE_NAMES covers every key of QueuePayloads.
+type Missing = Exclude<QueueName, (typeof QUEUE_NAMES)[number]>;
+const _exhaustive: Missing extends never ? true : Missing = true;
+void _exhaustive;
