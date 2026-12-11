@@ -70,7 +70,7 @@ const OTHER_MARKETS = [
 
 /** Empties every table in public (TRUNCATE does not fire the append-only row triggers). */
 export async function truncateAll(db: SeedDb): Promise<void> {
-  const rows = await db.execute<{ tablename: string }>(sql`select tablename from pg_tables where schemaname = 'public'`);
+  const rows = await db.execute<{ tablename: string }>(sql`select t.tablename from pg_tables t where t.schemaname = 'public' and not exists (select 1 from pg_depend d join pg_class c on c.oid = d.objid where c.relname = t.tablename and c.relnamespace = 'public'::regnamespace and d.deptype = 'e')`);
   const names = rows.map((r) => `"${r.tablename}"`).join(', ');
   if (names) await db.execute(sql.raw(`TRUNCATE ${names} RESTART IDENTITY CASCADE`));
 }

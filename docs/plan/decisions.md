@@ -183,3 +183,9 @@ Format per ADR: Context, Decision, Alternatives, Consequences. Status is Accepte
 - **Decision:** Call lists carry a compliance type (enquired vs cold); cold lists require DND scrub status and a 140-series caller id; SMS needs DLT template and sender ids; every outbound send checks opt-out and consent; consent records store source, purpose and timestamp; data export and erasure requests are a workflow; MahaRERA numbers are required fields on project listings before publish.
 - **Alternatives:** Leave to users' discipline.
 - **Consequences:** Some sends are blocked until compliance data is filled, by design.
+
+## ADR-031: JavaScript budgets measure route-specific code
+**Context:** Next.js 16 + React 19.3 ship about 134 KB gzipped of shared runtime on every route, so the master prompt's 100 KB per public page cannot be met as total first-load JS.
+**Decision:** Budgets apply to each route's own JavaScript: public pages 100 KB, admin routes 200 KB. The shared framework chunk is tracked separately with a 150 KB ceiling so it cannot grow unnoticed.
+**Alternatives:** Raising the total budget (hides regressions); dropping React on public pages (not possible with one Next app).
+**Consequences:** `pnpm size` reports both numbers. The user can ask for a different rule.

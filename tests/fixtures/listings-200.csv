@@ -1,0 +1,201 @@
+Listing Type,Property Type,Area,BHK,Carpet Area (sq ft),Price,Monthly Rent,Deposit,Furnishing,Floor,Total Floors,Parking,Available From,Owner Name,Owner Phone
+Resale,Apartment,Oshiwara,3,1045,3.10 Cr,,,Semi furnished,7,14,1,02/02/2027,Sample Owner 1,+91 90000 80001
+Rent,Apartment,Versova,3,1114,,129000,387000,Fully furnished,11,11,2,03/03/2027,Sample Owner 2,+91 90000 80002
+Resale,Apartment,Four Bungalows,2,813,2.03 Cr,,,Unfurnished,12,12,0,04/04/2027,Sample Owner 3,+91 90000 80003
+Rent,Apartment,Seven Bungalows,1,578,,69000,207000,Semi furnished,9,16,1,05/05/2027,Sample Owner 4,+91 90000 80004
+Resale,Apartment,Veera Desai Road,3,1017,2.82 Cr,,,Fully furnished,8,11,2,06/06/2027,Sample Owner 5,+91 90000 80005
+Rent,Apartment,Yari Road,4,1238,,138000,414000,Unfurnished,10,11,0,07/07/2027,Sample Owner 6,+91 90000 80006
+Resale,Apartment,Atlantis,3,1098,3.20 Cr,,,Semi furnished,11,17,1,08/08/2027,Sample Owner 7,+91 90000 80007
+Rent,Apartment,DN Nagar,3,1014,,122000,366000,Fully furnished,5,6,2,09/01/2027,Sample Owner 8,+91 90000 80008
+Resale,Apartment,JVLR,2,825,2.32 Cr,,,Unfurnished,10,12,0,10/02/2027,Sample Owner 9,+91 90000 80009
+Rent,Apartment,Lokhandwala,3,1034,,117000,351000,Semi furnished,6,10,1,11/03/2027,Sample Owner 10,+91 90000 80010
+Resale,Apartment,Oshiwara,2,890,2.23 Cr,,,Fully furnished,8,10,2,12/04/2027,Sample Owner 11,+91 90000 80011
+Rent,Apartment,Versova,3,1057,,111000,333000,Unfurnished,7,8,0,13/05/2027,Sample Owner 12,+91 90000 80012
+Resale,Apartment,Four Bungalows,3,1073,2.97 Cr,,,Semi furnished,6,8,1,14/06/2027,Sample Owner 13,+91 90000 80013
+Rent,Apartment,Seven Bungalows,1,662,,70000,210000,Fully furnished,3,3,2,15/07/2027,Sample Owner 14,+91 90000 80014
+Resale,Apartment,Veera Desai Road,3,1084,2.99 Cr,,,Unfurnished,12,13,0,16/08/2027,Sample Owner 15,+91 90000 80015
+Rent,Apartment,Yari Road,2,865,,85000,255000,Semi furnished,9,10,1,17/01/2027,Sample Owner 16,+91 90000 80016
+Resale,Apartment,Azad Nagar,3,1010,3.16 Cr,,,Fully furnished,4,10,2,18/02/2027,Sample Owner 17,+91 90000 80017
+Rent,Apartment,DN Nagar,2,834,,87000,261000,Unfurnished,7,9,0,19/03/2027,Sample Owner 18,+91 90000 80018
+Rent,Apartment,JVLR,4,1263,4.13 Cr,,,Semi furnished,8,8,1,20/04/2027,Sample Owner 19,+91 90000 80019
+Rent,Apartment,Lokhandwala,3,1063,,115000,345000,Fully furnished,3,9,2,21/05/2027,Sample Owner 20,+91 90000 80020
+Resale,Apartment,Oshiwara,2,844,1.80 Cr,,,Unfurnished,10,12,0,22/06/2027,Sample Owner 21,+91 90000 80021
+Rent,Apartment,Versova,2,803,,93000,279000,Semi furnished,12,14,1,23/07/2027,Sample Owner 22,+91 90000 80022
+Resale,Apartment,Four Bungalows,3,1117,2.85 Cr,,,Fully furnished,9,16,2,24/08/2027,Sample Owner 23,+91 90000 80023
+Rent,Apartment,Seven Bungalows,2,849,,91000,273000,Unfurnished,5,11,0,25/01/2027,Sample Owner 24,+91 90000 80024
+Resale,Apartment,Veera Desai Road,4,1323,3.83 Cr,,,Semi furnished,7,14,1,26/02/2027,Sample Owner 25,+91 90000 80025
+Rent,Apartment,Yari Road,3,1116,,124000,372000,Fully furnished,6,8,2,27/03/2027,Sample Owner 26,+91 90000 80026
+Resale,Apartment,Azad Nagar,4,1334,3.80 Cr,,,Unfurnished,3,4,0,01/04/2027,Sample Owner 27,+91 90000 80027
+Rent,Apartment,DN Nagar,1,586,,58000,174000,Semi furnished,8,14,1,02/05/2027,Sample Owner 28,+91 90000 80028
+Resale,Apartment,JVLR,3,1044,3.09 Cr,,,Fully furnished,30,10,2,03/06/2027,Sample Owner 29,+91 90000 80029
+Rent,Apartment,Lokhandwala,4,1339,,139000,417000,Unfurnished,3,8,0,04/07/2027,Sample Owner 30,+91 90000 80030
+Resale,Apartment,Oshiwara,3,1050,2.77 Cr,,,Semi furnished,4,9,1,05/08/2027,Sample Owner 31,+91 90000 80031
+Rent,Apartment,Versova,4,1272,,146000,438000,Fully furnished,4,8,2,06/01/2027,Sample Owner 32,+91 90000 80032
+Resale,Apartment,Four Bungalows,3,1121,2.74 Cr,,,Unfurnished,6,13,0,07/02/2027,Sample Owner 33,+91 90000 80033
+Rent,Apartment,Seven Bungalows,3,1088,,124000,372000,Semi furnished,2,6,1,08/03/2027,Sample Owner 34,+91 90000 80034
+Resale,Apartment,Veera Desai Road,3,1016,2.96 Cr,,,Fully furnished,11,14,2,09/04/2027,Sample Owner 35,+91 90000 80035
+Rent,Apartment,Yari Road,3,1100,,115000,345000,Unfurnished,2,9,0,10/05/2027,Sample Owner 36,+91 90000 80036
+Resale,Apartment,Azad Nagar,1,596,1.36 Cr,,,Semi furnished,1,7,1,11/06/2027,Sample Owner 37,+91 90000 80037
+Rent,Apartment,DN Nagar,3,1011,,118000,354000,Fully furnished,5,11,2,12/07/2027,Sample Owner 38,+91 90000 80038
+Resale,Apartment,JVLR,2,816,2.15 Cr,,,Unfurnished,2,6,0,13/08/2027,Sample Owner 39,+91 90000 80039
+Rent,Apartment,Lokhandwala,2,868,,83000,249000,Semi furnished,2,8,1,14/01/2027,Sample Owner 40,+91 90000 80040
+Resale,Apartment,Oshiwara,4,1246,4.01 Cr,,,Fully furnished,4,4,2,15/02/2027,Sample Owner 41,+91 90000 80041
+Rent,Apartment,Versova,2,871,,81000,243000,Unfurnished,1,1,0,16/03/2027,Sample Owner 42,+91 90000 80042
+Resale,Apartment,Four Bungalows,1,629,1.09 Cr,,,Semi furnished,1,8,1,17/04/2027,Sample Owner 43,+91 90000 80043
+Rent,Apartment,Seven Bungalows,1,595,,63000,189000,Fully furnished,4,7,2,18/05/2027,Sample Owner 44,+91 90000 80044
+Resale,Apartment,Veera Desai Road,4,1315,3.77 Cr,,,Unfurnished,8,9,0,19/06/2027,Sample Owner 45,+91 90000 80045
+Rent,Apartment,Yari Road,3,1100,,124000,372000,Semi furnished,6,6,1,20/07/2027,Sample Owner 46,+91 90000 80046
+Resale,Apartment,Atlantis,3,1017,2.83 Cr,,,Fully furnished,2,4,2,21/08/2027,Sample Owner 47,+91 90000 80047
+Rent,Apartment,DN Nagar,2,866,,92000,276000,Unfurnished,7,13,0,22/01/2027,Sample Owner 48,+91 90000 80048
+Resale,Apartment,JVLR,4,1290,3.91 Cr,,,Semi furnished,2,7,1,23/02/2027,Sample Owner 49,+91 90000 80049
+Rent,Apartment,Lokhandwala,3,1103,,123000,369000,Fully furnished,12,16,2,24/03/2027,Sample Owner 50,+91 90000 80050
+Resale,Apartment,Oshiwara,4,1269,4.13 Cr,,,Unfurnished,12,15,0,25/04/2027,Sample Owner 51,+91 90000 80051
+Rent,Apartment,Versova,4,1342,,138000,414000,Semi furnished,11,15,1,26/05/2027,Sample Owner 52,+91 90000 80052
+Resale,Apartment,Four Bungalows,3,1019,3.27 Cr,,,Fully furnished,8,8,2,27/06/2027,Sample Owner 53,+91 90000 80053
+Rent,Apartment,Seven Bungalows,1,671,,62000,186000,Unfurnished,11,11,0,01/07/2027,Sample Owner 54,+91 90000 80054
+Resale,Apartment,Veera Desai Road,1,631,1.03 Cr,,,Semi furnished,1,3,1,02/08/2027,Sample Owner 55,+91 90000 80055
+Rent,Apartment,Yari Road,2,883,,88000,264000,Fully furnished,10,17,2,03/01/2027,Sample Owner 56,+91 90000 80056
+Resale,Apartment,Azad Nagar,3,1075,3.04 Cr,,,Unfurnished,7,8,0,04/02/2027,Sample Owner 57,+91 90000 80057
+Rent,Apartment,DN Nagar,3,1021,,112000,336000,Semi furnished,4,4,1,05/03/2027,Sample Owner 58,+91 90000 80058
+Rent,Apartment,JVLR,2,826,2.12 Cr,,,Fully furnished,7,14,2,06/04/2027,Sample Owner 59,+91 90000 80059
+Rent,Apartment,Lokhandwala,3,1119,,120000,360000,Unfurnished,12,19,0,07/05/2027,Sample Owner 60,+91 90000 80060
+Resale,Apartment,Oshiwara,3,1020,3.26 Cr,,,Semi furnished,2,5,1,08/06/2027,Sample Owner 61,+91 90000 80061
+Rent,Apartment,Versova,3,1012,,125000,375000,Fully furnished,3,9,2,09/07/2027,Sample Owner 62,+91 90000 80062
+Resale,Apartment,Four Bungalows,3,1104,2.83 Cr,,,Unfurnished,5,5,0,10/08/2027,Sample Owner 63,+91 90000 80063
+Rent,Apartment,Seven Bungalows,3,1092,,114000,342000,Semi furnished,6,10,1,11/01/2027,Sample Owner 64,+91 90000 80064
+Resale,Apartment,Veera Desai Road,2,791,1.86 Cr,,,Fully furnished,11,18,2,12/02/2027,Sample Owner 65,+91 90000 80065
+Rent,Apartment,Yari Road,2,830,,83000,249000,Unfurnished,10,17,0,13/03/2027,Sample Owner 66,+91 90000 80066
+Resale,Apartment,Azad Nagar,2,803,2.11 Cr,,,Semi furnished,9,11,1,14/04/2027,Sample Owner 67,+91 90000 80067
+Rent,Apartment,DN Nagar,4,1259,,156000,468000,Fully furnished,9,16,2,15/05/2027,Sample Owner 68,+91 90000 80068
+Resale,Apartment,JVLR,3,1092,3.08 Cr,,,Unfurnished,30,10,0,16/06/2027,Sample Owner 69,+91 90000 80069
+Rent,Apartment,Lokhandwala,3,1105,,115000,345000,Semi furnished,7,7,1,17/07/2027,Sample Owner 70,+91 90000 80070
+Resale,Apartment,Oshiwara,4,1333,3.69 Cr,,,Fully furnished,12,17,2,18/08/2027,Sample Owner 71,+91 90000 80071
+Rent,Apartment,Versova,3,1042,,113000,339000,Unfurnished,12,17,0,19/01/2027,Sample Owner 72,+91 90000 80072
+Resale,Apartment,Four Bungalows,4,1292,3.62 Cr,,,Semi furnished,3,9,1,20/02/2027,Sample Owner 73,+91 90000 80073
+Rent,Apartment,Seven Bungalows,1,613,,56000,168000,Fully furnished,9,15,2,21/03/2027,Sample Owner 74,+91 90000 80074
+Resale,Apartment,Veera Desai Road,3,1082,3.00 Cr,,,Unfurnished,7,8,0,22/04/2027,Sample Owner 75,+91 90000 80075
+Rent,Apartment,Yari Road,2,808,,84000,252000,Semi furnished,8,10,1,23/05/2027,Sample Owner 76,+91 90000 80076
+Resale,Apartment,Azad Nagar,1,671,1.43 Cr,,,Fully furnished,7,13,2,24/06/2027,Sample Owner 77,+91 90000 80077
+Rent,Apartment,DN Nagar,4,1253,,146000,438000,Unfurnished,12,13,0,25/07/2027,Sample Owner 78,+91 90000 80078
+Resale,Apartment,JVLR,2,861,2.07 Cr,,,Semi furnished,2,2,1,26/08/2027,Sample Owner 79,+91 90000 80079
+Rent,Apartment,Lokhandwala,2,904,,82000,246000,Fully furnished,8,13,2,27/01/2027,Sample Owner 80,+91 90000 80080
+Resale,Apartment,Oshiwara,3,1065,3.08 Cr,,,Unfurnished,3,4,0,01/02/2027,Sample Owner 81,+91 90000 80081
+Rent,Apartment,Versova,1,642,,64000,192000,Semi furnished,11,16,1,02/03/2027,Sample Owner 82,+91 90000 80082
+Resale,Apartment,Four Bungalows,1,597,0.90 Cr,,,Fully furnished,2,2,2,03/04/2027,Sample Owner 83,+91 90000 80083
+Rent,Apartment,Seven Bungalows,1,637,,54000,162000,Unfurnished,2,5,0,04/05/2027,Sample Owner 84,+91 90000 80084
+Resale,Apartment,Veera Desai Road,4,1248,4.20 Cr,,,Semi furnished,5,5,1,05/06/2027,Sample Owner 85,+91 90000 80085
+Rent,Apartment,Yari Road,3,1011,,113000,339000,Fully furnished,6,12,2,06/07/2027,Sample Owner 86,+91 90000 80086
+Resale,Apartment,Atlantis,2,901,2.26 Cr,,,Unfurnished,12,15,0,07/08/2027,Sample Owner 87,+91 90000 80087
+Rent,Apartment,DN Nagar,3,1109,,116000,348000,Semi furnished,9,14,1,08/01/2027,Sample Owner 88,+91 90000 80088
+Resale,Apartment,JVLR,3,1027,3.26 Cr,,,Fully furnished,5,12,2,09/02/2027,Sample Owner 89,+91 90000 80089
+Rent,Apartment,Lokhandwala,2,809,,95000,285000,Unfurnished,4,8,0,10/03/2027,Sample Owner 90,+91 90000 80090
+Resale,Apartment,Oshiwara,2,870,2.33 Cr,,,Semi furnished,11,15,1,11/04/2027,Sample Owner 91,+91 90000 80091
+Rent,Apartment,Versova,3,1066,,117000,351000,Fully furnished,2,9,2,12/05/2027,Sample Owner 92,+91 90000 80092
+Resale,Apartment,Four Bungalows,2,805,2.34 Cr,,,Unfurnished,4,10,0,13/06/2027,Sample Owner 93,+91 90000 80093
+Rent,Apartment,Seven Bungalows,3,1087,,127000,381000,Semi furnished,10,12,1,14/07/2027,Sample Owner 94,+91 90000 80094
+Resale,Apartment,Veera Desai Road,3,1059,3.01 Cr,,,Fully furnished,1,2,2,15/08/2027,Sample Owner 95,+91 90000 80095
+Rent,Apartment,Yari Road,2,871,,81000,243000,Unfurnished,12,14,0,16/01/2027,Sample Owner 96,+91 90000 80096
+Resale,Apartment,Azad Nagar,2,791,1.89 Cr,,,Semi furnished,4,4,1,17/02/2027,Sample Owner 97,+91 90000 80097
+Rent,Apartment,DN Nagar,3,1029,,112000,336000,Fully furnished,2,6,2,18/03/2027,Sample Owner 98,+91 90000 80098
+Rent,Apartment,JVLR,3,1127,2.92 Cr,,,Unfurnished,12,17,0,19/04/2027,Sample Owner 99,+91 90000 80099
+Rent,Apartment,Lokhandwala,3,1093,,124000,372000,Semi furnished,8,13,1,20/05/2027,Sample Owner 100,+91 90000 80100
+Resale,Apartment,Oshiwara,1,575,1.06 Cr,,,Fully furnished,1,4,2,21/06/2027,Sample Owner 101,+91 90000 80101
+Rent,Apartment,Versova,4,1264,,144000,432000,Unfurnished,11,18,0,22/07/2027,Sample Owner 102,+91 90000 80102
+Resale,Apartment,Four Bungalows,3,1032,3.13 Cr,,,Semi furnished,4,11,1,23/08/2027,Sample Owner 103,+91 90000 80103
+Rent,Apartment,Seven Bungalows,3,1084,,115000,345000,Fully furnished,7,10,2,24/01/2027,Sample Owner 104,+91 90000 80104
+Resale,Apartment,Veera Desai Road,2,909,2.26 Cr,,,Unfurnished,1,4,0,25/02/2027,Sample Owner 105,+91 90000 80105
+Rent,Apartment,Yari Road,1,681,,61000,183000,Semi furnished,9,14,1,26/03/2027,Sample Owner 106,+91 90000 80106
+Resale,Apartment,Azad Nagar,1,643,1.19 Cr,,,Fully furnished,6,7,2,27/04/2027,Sample Owner 107,+91 90000 80107
+Rent,Apartment,DN Nagar,1,601,,59000,177000,Unfurnished,11,18,0,01/05/2027,Sample Owner 108,+91 90000 80108
+Resale,Apartment,JVLR,1,596,1.25 Cr,,,Semi furnished,30,10,1,02/06/2027,Sample Owner 109,+91 90000 80109
+Rent,Apartment,Lokhandwala,3,1050,,119000,357000,Fully furnished,7,7,2,03/07/2027,Sample Owner 110,+91 90000 80110
+Resale,Apartment,Oshiwara,3,1052,2.94 Cr,,,Unfurnished,1,6,0,04/08/2027,Sample Owner 111,+91 90000 80111
+Rent,Apartment,Versova,1,615,,56000,168000,Semi furnished,6,8,1,05/01/2027,Sample Owner 112,+91 90000 80112
+Resale,Apartment,Four Bungalows,2,834,2.20 Cr,,,Fully furnished,9,16,2,06/02/2027,Sample Owner 113,+91 90000 80113
+Rent,Apartment,Seven Bungalows,2,827,,84000,252000,Unfurnished,12,12,0,07/03/2027,Sample Owner 114,+91 90000 80114
+Resale,Apartment,Veera Desai Road,3,1076,2.84 Cr,,,Semi furnished,9,9,1,08/04/2027,Sample Owner 115,+91 90000 80115
+Rent,Apartment,Yari Road,3,1046,,125000,375000,Fully furnished,10,14,2,09/05/2027,Sample Owner 116,+91 90000 80116
+Resale,Apartment,Azad Nagar,2,851,2.29 Cr,,,Unfurnished,5,12,0,10/06/2027,Sample Owner 117,+91 90000 80117
+Rent,Apartment,DN Nagar,3,1122,,118000,354000,Semi furnished,5,9,1,11/07/2027,Sample Owner 118,+91 90000 80118
+Resale,Apartment,JVLR,1,589,1.34 Cr,,,Fully furnished,1,4,2,12/08/2027,Sample Owner 119,+91 90000 80119
+Rent,Apartment,Lokhandwala,3,1047,,125000,375000,Unfurnished,12,18,0,13/01/2027,Sample Owner 120,+91 90000 80120
+Resale,Apartment,Oshiwara,2,835,1.80 Cr,,,Semi furnished,8,13,1,14/02/2027,Sample Owner 121,+91 90000 80121
+Rent,Apartment,Versova,3,1060,,115000,345000,Fully furnished,4,8,2,15/03/2027,Sample Owner 122,+91 90000 80122
+Resale,Apartment,Four Bungalows,1,575,1.13 Cr,,,Unfurnished,4,7,0,16/04/2027,Sample Owner 123,+91 90000 80123
+Rent,Apartment,Seven Bungalows,2,802,,87000,261000,Semi furnished,6,7,1,17/05/2027,Sample Owner 124,+91 90000 80124
+Resale,Apartment,Veera Desai Road,2,835,2.05 Cr,,,Fully furnished,5,10,2,18/06/2027,Sample Owner 125,+91 90000 80125
+Rent,Apartment,Yari Road,2,876,,85000,255000,Unfurnished,12,18,0,19/07/2027,Sample Owner 126,+91 90000 80126
+Resale,Apartment,Atlantis,3,1058,3.18 Cr,,,Semi furnished,11,16,1,20/08/2027,Sample Owner 127,+91 90000 80127
+Rent,Apartment,DN Nagar,1,592,,62000,186000,Fully furnished,1,1,2,21/01/2027,Sample Owner 128,+91 90000 80128
+Resale,Apartment,JVLR,3,1104,3.00 Cr,,,Unfurnished,10,13,0,22/02/2027,Sample Owner 129,+91 90000 80129
+Rent,Apartment,Lokhandwala,2,863,,82000,246000,Semi furnished,1,2,1,23/03/2027,Sample Owner 130,+91 90000 80130
+Resale,Apartment,Oshiwara,1,660,1.31 Cr,,,Fully furnished,6,12,2,24/04/2027,Sample Owner 131,+91 90000 80131
+Rent,Apartment,Versova,3,1039,,114000,342000,Unfurnished,1,7,0,25/05/2027,Sample Owner 132,+91 90000 80132
+Resale,Apartment,Four Bungalows,2,814,2.20 Cr,,,Semi furnished,6,9,1,26/06/2027,Sample Owner 133,+91 90000 80133
+Rent,Apartment,Seven Bungalows,2,838,,90000,270000,Fully furnished,1,1,2,27/07/2027,Sample Owner 134,+91 90000 80134
+Resale,Apartment,Veera Desai Road,2,855,2.22 Cr,,,Unfurnished,7,10,0,01/08/2027,Sample Owner 135,+91 90000 80135
+Rent,Apartment,Yari Road,3,1057,,112000,336000,Semi furnished,10,14,1,02/01/2027,Sample Owner 136,+91 90000 80136
+Resale,Apartment,Azad Nagar,3,1039,3.02 Cr,,,Fully furnished,7,14,2,03/02/2027,Sample Owner 137,+91 90000 80137
+Rent,Apartment,DN Nagar,2,865,,91000,273000,Unfurnished,8,11,0,04/03/2027,Sample Owner 138,+91 90000 80138
+Rent,Apartment,JVLR,3,1026,3.22 Cr,,,Semi furnished,11,11,1,05/04/2027,Sample Owner 139,+91 90000 80139
+Rent,Apartment,Lokhandwala,4,1277,,147000,441000,Fully furnished,9,16,2,06/05/2027,Sample Owner 140,+91 90000 80140
+Resale,Apartment,Oshiwara,2,790,2.30 Cr,,,Unfurnished,1,4,0,07/06/2027,Sample Owner 141,+91 90000 80141
+Rent,Apartment,Versova,3,1118,,121000,363000,Semi furnished,12,19,1,08/07/2027,Sample Owner 142,+91 90000 80142
+Resale,Apartment,Four Bungalows,4,1254,4.09 Cr,,,Fully furnished,12,13,2,09/08/2027,Sample Owner 143,+91 90000 80143
+Rent,Apartment,Seven Bungalows,3,1078,,113000,339000,Unfurnished,11,16,0,10/01/2027,Sample Owner 144,+91 90000 80144
+Resale,Apartment,Veera Desai Road,2,889,2.37 Cr,,,Semi furnished,8,11,1,11/02/2027,Sample Owner 145,+91 90000 80145
+Rent,Apartment,Yari Road,3,1026,,118000,354000,Fully furnished,3,8,2,12/03/2027,Sample Owner 146,+91 90000 80146
+Resale,Apartment,Azad Nagar,2,885,2.28 Cr,,,Unfurnished,4,4,0,13/04/2027,Sample Owner 147,+91 90000 80147
+Rent,Apartment,DN Nagar,3,1022,,127000,381000,Semi furnished,5,7,1,14/05/2027,Sample Owner 148,+91 90000 80148
+Resale,Apartment,JVLR,2,826,1.89 Cr,,,Fully furnished,30,10,2,15/06/2027,Sample Owner 149,+91 90000 80149
+Rent,Apartment,Lokhandwala,3,1097,,126000,378000,Unfurnished,5,9,0,16/07/2027,Sample Owner 150,+91 90000 80150
+Resale,Apartment,Oshiwara,2,885,1.84 Cr,,,Semi furnished,2,2,1,17/08/2027,Sample Owner 151,+91 90000 80151
+Rent,Apartment,Versova,2,795,,85000,255000,Fully furnished,12,19,2,18/01/2027,Sample Owner 152,+91 90000 80152
+Resale,Apartment,Four Bungalows,2,831,2.18 Cr,,,Unfurnished,10,17,0,19/02/2027,Sample Owner 153,+91 90000 80153
+Rent,Apartment,Seven Bungalows,1,619,,57000,171000,Semi furnished,10,14,1,20/03/2027,Sample Owner 154,+91 90000 80154
+Resale,Apartment,Veera Desai Road,2,902,2.31 Cr,,,Fully furnished,10,16,2,21/04/2027,Sample Owner 155,+91 90000 80155
+Rent,Apartment,Yari Road,4,1249,,144000,432000,Unfurnished,4,9,0,22/05/2027,Sample Owner 156,+91 90000 80156
+Resale,Apartment,Azad Nagar,1,670,1.21 Cr,,,Semi furnished,10,14,1,23/06/2027,Sample Owner 157,+91 90000 80157
+Rent,Apartment,DN Nagar,3,1094,,114000,342000,Fully furnished,11,16,2,24/07/2027,Sample Owner 158,+91 90000 80158
+Resale,Apartment,JVLR,1,591,1.13 Cr,,,Unfurnished,9,16,0,25/08/2027,Sample Owner 159,+91 90000 80159
+Rent,Apartment,Lokhandwala,1,676,,65000,195000,Semi furnished,6,7,1,26/01/2027,Sample Owner 160,+91 90000 80160
+Resale,Apartment,Oshiwara,3,1092,2.96 Cr,,,Fully furnished,4,7,2,27/02/2027,Sample Owner 161,+91 90000 80161
+Rent,Apartment,Versova,2,790,,83000,249000,Unfurnished,10,15,0,01/03/2027,Sample Owner 162,+91 90000 80162
+Resale,Apartment,Four Bungalows,2,791,1.83 Cr,,,Semi furnished,5,6,1,02/04/2027,Sample Owner 163,+91 90000 80163
+Rent,Apartment,Seven Bungalows,3,1036,,124000,372000,Fully furnished,12,13,2,03/05/2027,Sample Owner 164,+91 90000 80164
+Resale,Apartment,Veera Desai Road,2,849,1.98 Cr,,,Unfurnished,10,14,0,04/06/2027,Sample Owner 165,+91 90000 80165
+Rent,Apartment,Yari Road,2,883,,100000,300000,Semi furnished,11,11,1,05/07/2027,Sample Owner 166,+91 90000 80166
+Resale,Apartment,Atlantis,1,684,1.34 Cr,,,Fully furnished,8,13,2,06/08/2027,Sample Owner 167,+91 90000 80167
+Rent,Apartment,DN Nagar,2,864,,93000,279000,Unfurnished,11,12,0,07/01/2027,Sample Owner 168,+91 90000 80168
+Resale,Apartment,JVLR,2,875,2.04 Cr,,,Semi furnished,8,13,1,08/02/2027,Sample Owner 169,+91 90000 80169
+Rent,Apartment,Lokhandwala,2,796,,89000,267000,Fully furnished,6,11,2,09/03/2027,Sample Owner 170,+91 90000 80170
+Resale,Apartment,Oshiwara,1,664,1.50 Cr,,,Unfurnished,9,13,0,10/04/2027,Sample Owner 171,+91 90000 80171
+Rent,Apartment,Versova,4,1329,,141000,423000,Semi furnished,6,9,1,11/05/2027,Sample Owner 172,+91 90000 80172
+Resale,Apartment,Four Bungalows,3,1051,2.84 Cr,,,Fully furnished,10,14,2,12/06/2027,Sample Owner 173,+91 90000 80173
+Rent,Apartment,Seven Bungalows,4,1293,,146000,438000,Unfurnished,7,10,0,13/07/2027,Sample Owner 174,+91 90000 80174
+Resale,Apartment,Veera Desai Road,3,1129,2.85 Cr,,,Semi furnished,4,10,1,14/08/2027,Sample Owner 175,+91 90000 80175
+Rent,Apartment,Yari Road,3,1094,,117000,351000,Fully furnished,11,14,2,15/01/2027,Sample Owner 176,+91 90000 80176
+Resale,Apartment,Azad Nagar,2,848,1.95 Cr,,,Unfurnished,12,13,0,16/02/2027,Sample Owner 177,+91 90000 80177
+Rent,Apartment,DN Nagar,4,1317,,146000,438000,Semi furnished,3,5,1,17/03/2027,Sample Owner 178,+91 90000 80178
+Rent,Apartment,JVLR,3,1129,2.97 Cr,,,Fully furnished,1,8,2,18/04/2027,Sample Owner 179,+91 90000 80179
+Rent,Apartment,Lokhandwala,2,839,,98000,294000,Unfurnished,4,6,0,19/05/2027,Sample Owner 180,+91 90000 80180
+Resale,Apartment,Oshiwara,2,858,2.27 Cr,,,Semi furnished,1,4,1,20/06/2027,Sample Owner 181,+91 90000 80181
+Rent,Apartment,Versova,4,1314,,146000,438000,Fully furnished,6,7,2,21/07/2027,Sample Owner 182,+91 90000 80182
+Resale,Apartment,Four Bungalows,3,1116,2.78 Cr,,,Unfurnished,2,7,0,22/08/2027,Sample Owner 183,+91 90000 80183
+Rent,Apartment,Seven Bungalows,2,830,,93000,279000,Semi furnished,11,14,1,23/01/2027,Sample Owner 184,+91 90000 80184
+Resale,Apartment,Veera Desai Road,3,1028,3.27 Cr,,,Fully furnished,2,6,2,24/02/2027,Sample Owner 185,+91 90000 80185
+Rent,Apartment,Yari Road,2,824,,94000,282000,Unfurnished,5,10,0,25/03/2027,Sample Owner 186,+91 90000 80186
+Resale,Apartment,Azad Nagar,3,1063,2.80 Cr,,,Semi furnished,2,3,1,26/04/2027,Sample Owner 187,+91 90000 80187
+Rent,Apartment,DN Nagar,1,613,,53000,159000,Fully furnished,7,7,2,27/05/2027,Sample Owner 188,+91 90000 80188
+Resale,Apartment,JVLR,1,588,1.42 Cr,,,Unfurnished,30,10,0,01/06/2027,Sample Owner 189,+91 90000 80189
+Rent,Apartment,Lokhandwala,1,613,,58000,174000,Semi furnished,1,2,1,02/07/2027,Sample Owner 190,+91 90000 80190
+Resale,Apartment,Oshiwara,3,1128,3.10 Cr,,,Fully furnished,7,8,2,03/08/2027,Sample Owner 191,+91 90000 80191
+Rent,Apartment,Versova,3,1102,,118000,354000,Unfurnished,12,14,0,04/01/2027,Sample Owner 192,+91 90000 80192
+Resale,Apartment,Four Bungalows,3,1112,3.09 Cr,,,Semi furnished,10,11,1,05/02/2027,Sample Owner 193,+91 90000 80193
+Rent,Apartment,Seven Bungalows,3,1107,,117000,351000,Fully furnished,10,16,2,06/03/2027,Sample Owner 194,+91 90000 80194
+Resale,Apartment,Veera Desai Road,4,1308,3.92 Cr,,,Unfurnished,8,15,0,07/04/2027,Sample Owner 195,+91 90000 80195
+Rent,Apartment,Yari Road,4,1242,,148000,444000,Semi furnished,6,6,1,08/05/2027,Sample Owner 196,+91 90000 80196
+Resale,Apartment,Azad Nagar,4,1314,3.78 Cr,,,Fully furnished,11,16,2,09/06/2027,Sample Owner 197,+91 90000 80197
+Rent,Apartment,DN Nagar,3,1050,,121000,363000,Unfurnished,10,14,0,10/07/2027,Sample Owner 198,+91 90000 80198
+Resale,Apartment,JVLR,3,1041,3.10 Cr,,,Semi furnished,10,13,1,11/08/2027,Sample Owner 199,+91 90000 80199
+Rent,Apartment,Lokhandwala,2,866,,101000,303000,Fully furnished,7,7,2,12/01/2027,Sample Owner 200,+91 90000 80200

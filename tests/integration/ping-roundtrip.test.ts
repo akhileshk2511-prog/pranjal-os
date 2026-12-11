@@ -1,11 +1,13 @@
 // Needs Postgres at DATABASE_URL. Runs the worker handlers in-process and checks the
 // enqueue -> worker -> NOTIFY -> subscriber path completes under 2 s.
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { closeHub, ensureListening, subscribe } from '@/integrations/realtime/sse';
 import { enqueue } from '@/lib/jobs';
 import { getBoss, stopBoss } from '@/lib/jobs/boss';
 import { registerHandlers } from '@/worker/register';
+
+vi.mock('server-only', () => ({}));
 
 const hasDb = Boolean(process.env.DATABASE_URL);
 

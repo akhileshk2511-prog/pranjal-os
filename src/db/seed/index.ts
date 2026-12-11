@@ -3,6 +3,8 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as schema from '@/db/schema';
 import { seedCore, truncateAll, DEMO_USERS } from './core';
+import { seedPms } from './pms';
+import { seedRequirements } from './requirements';
 
 export async function runSeed(url: string, demoPassword: string) {
   const client = postgres(url, { max: 1, onnotice: () => {} });
@@ -10,7 +12,10 @@ export async function runSeed(url: string, demoPassword: string) {
   try {
     await truncateAll(db);
     const core = await seedCore(db, demoPassword);
-    return { core, users: DEMO_USERS.length };
+    const pms = await seedPms(db, core);
+    // M2 matching demo: keep this last (needs listings from the PMS seed).
+    const requirements = await seedRequirements(db, core);
+    return { core, users: DEMO_USERS.length, pms, requirements };
   } finally {
     await client.end();
   }
