@@ -10,6 +10,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { insertTimelineItem } from '@/modules/timeline/cache';
 import { composerId } from '@/modules/timeline/components/timeline';
 import { createLeadTask, logLeadCall } from '../actions';
+import { CallDock } from '@/modules/calls/components/call-button';
+import { launchCall } from '@/modules/calls/components/call-store';
 import type { LeadRecord } from '../types';
 import type { useRevealedPhone } from './left-column';
 
@@ -36,13 +38,11 @@ const inputCls = 'h-9 w-full rounded-md border border-neutral-200 bg-white px-2 
 export function useQuickActions(lead: LeadRecord, phone: ReturnType<typeof useRevealedPhone>) {
   const [dialog, setDialog] = React.useState<QuickDialog>(null);
   const blocked = lead.contact.doNotContact;
+  // Calls go through the telephony adapter (mock in development); the number never reaches the browser.
   const call = React.useCallback(async () => {
     if (blocked) return void toast.error('This contact asked not to be contacted');
-    if (!lead.canRevealPhone) return setDialog('call');
-    const p = await phone.reveal();
-    if (p?.phone) window.location.href = `tel:${p.phone}`;
-    setDialog('call');
-  }, [blocked, lead.canRevealPhone, phone]);
+    await launchCall({ leadId: lead.id });
+  }, [blocked, lead.id]);
   const whatsapp = React.useCallback(async () => {
     if (blocked) return void toast.error('This contact asked not to be contacted');
     if (!lead.canRevealPhone) return void toast.error('Your role cannot see this number. Ask the owner to message.');
@@ -82,6 +82,7 @@ export function QuickActions({ lead, qa }: { lead: LeadRecord; qa: ReturnType<ty
           </button>
         ))}
       </div>
+      <CallDock />
       <LogCallDialog lead={lead} open={qa.dialog === 'call'} onOpenChange={(o) => qa.setDialog(o ? 'call' : null)} />
       <TaskDialog lead={lead} kind={qa.dialog === 'visit' ? 'visit' : 'task'} open={qa.dialog === 'task' || qa.dialog === 'visit'} onOpenChange={(o) => !o && qa.setDialog(null)} />
     </>

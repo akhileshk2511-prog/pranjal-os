@@ -36,6 +36,7 @@ const GROUPS: { id: string; label: string; entries: Entry[] }[] = [
     entries: [
       { href: '/app/settings/roles', label: 'Roles and permissions', description: 'What each role can view, create, edit, delete and export', module: 'roles' },
       { href: '/app/settings/audit', label: 'Audit log', description: 'Every change, export and sensitive view, searchable', module: 'audit' },
+      { href: '/app/settings/api-keys', label: 'API keys', description: 'Keys for the public REST API and website forms', module: 'api_keys', milestone: 'M5' },
       { href: '/app/settings/security', label: 'Security and sessions', description: 'Signed-in devices and remote sign out', module: 'settings' },
     ],
   },
@@ -45,6 +46,7 @@ const GROUPS: { id: string; label: string; entries: Entry[] }[] = [
     entries: [
       { href: '/app/settings/pipelines', label: 'Pipelines and stages', description: 'Stages per deal type, required fields, lost reasons', module: 'settings', milestone: 'M4' },
       { href: '/app/settings/routing', label: 'Lead routing', description: 'Who gets which lead, SLA timers and escalation', module: 'routing', milestone: 'M4' },
+      { href: '/app/settings/dispositions', label: 'Call outcomes', description: 'Dispositions, hotkeys and retry timing for calls', module: 'calls', milestone: 'M6' },
       { href: '/app/settings/integrations', label: 'Integrations', description: 'Portals, Meta, Google, telephony, WhatsApp', module: 'integrations', milestone: 'M5' },
     ],
   },

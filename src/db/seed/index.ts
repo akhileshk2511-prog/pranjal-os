@@ -8,6 +8,8 @@ import { seedPipelines } from './pipelines';
 import { seedRequirements } from './requirements';
 import { seedContent } from './content';
 import { seedLeads } from './leads';
+import { seedCampaigns } from './campaigns';
+import { seedCalls } from './calls';
 
 export async function runSeed(url: string, demoPassword: string) {
   const client = postgres(url, { max: 1, onnotice: () => {} });
@@ -21,7 +23,9 @@ export async function runSeed(url: string, demoPassword: string) {
     const requirements = await seedRequirements(db, core);
     const content = await seedContent(db, core.orgId); // M3 area guides
     const leadSeed = await seedLeads(db, core); // M4: 600 leads with timelines (needs listings + pipelines)
-    return { core, users: DEMO_USERS.length, pipelines: Object.keys(pipelines.pipelines).length, pms, requirements, content, leads: leadSeed };
+    const campaignSeed = await seedCampaigns(db, core); // M5: demo campaigns (needs leads + projects)
+    const callSeed = await seedCalls(db, core); // M6: dispositions, call logs with recordings, 2 calling lists
+    return { calls: callSeed, core, users: DEMO_USERS.length, pipelines: Object.keys(pipelines.pipelines).length, pms, requirements, content, leads: leadSeed, campaigns: campaignSeed };
   } finally {
     await client.end();
   }

@@ -47,6 +47,7 @@ export const NAV: NavGroup[] = [
       { label: 'Leads', href: '/app/leads', icon: 'leads', module: 'leads', milestone: 'M4', goKey: 'l' },
       { label: 'Pipeline', href: '/app/pipeline', icon: 'pipeline', module: 'leads', milestone: 'M4', goKey: 'p' },
       { label: 'Calling floor', href: '/app/calling', icon: 'calling', module: 'calls', milestone: 'M6', goKey: 'c' },
+      { label: 'Calling lists', href: '/app/call-queues', icon: 'calling', module: 'call_queues', milestone: 'M6' },
       { label: 'Visits', href: '/app/visits', icon: 'visits', module: 'visits', milestone: 'M8', goKey: 'v' },
       { label: 'Walk-ins', href: '/app/walk-ins', icon: 'walkins', module: 'walk_ins', milestone: 'M8' },
       { label: 'Deals', href: '/app/deals', icon: 'deals', module: 'deals', milestone: 'M10' },

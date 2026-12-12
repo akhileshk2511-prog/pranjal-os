@@ -38,6 +38,9 @@ export interface QueuePayloads {
   'report.scheduled': { orgId: string; scheduleId: string };
   'cache.revalidate': { tags: string[] };
   'webhook.deliver': { orgId: string; deliveryId: string };
+  'telephony.event': { event: import('@/integrations/telephony/types').TelephonyEvent; attempt?: number };
+  'call.insta': { orgId: string; leadId: string; userId: string };
+  'queue.scrub': { orgId: string; queueId: string };
 }
 
 export type QueueName = keyof QueuePayloads;
@@ -57,6 +60,7 @@ export const QUEUE_NAMES = [
   'deposit.statement', 'msg.send', 'msg.broadcast', 'call.post', 'ai.task', 'import.run', 'export.run',
   'pdf.render', 'media.process', 'workflow.run', 'ads.conversion', 'ads.audience', 'portal.syndicate',
   'report.scheduled', 'cache.revalidate', 'webhook.deliver',
+  'telephony.event', 'call.insta', 'queue.scrub',
 ] as const satisfies readonly QueueName[];
 
 // Compile-time check that QUEUE_NAMES covers every key of QueuePayloads.

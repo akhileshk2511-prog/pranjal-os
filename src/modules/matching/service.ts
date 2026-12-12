@@ -345,6 +345,18 @@ export function scoreMatch(l: ListingFacts, r: RequirementFacts, ctx: MatchConte
     }
   }
 
+  // ---- thin requirements: unknown criteria earn points silently, so cap the score and say why ----
+  const hasBudget = (rental ? r.rentMaxPaise : r.budgetMaxPaise ?? r.budgetMinPaise) != null;
+  const missing: string[] = [];
+  if (!hasBudget) missing.push('budget');
+  if (r.microMarketIds.length === 0) missing.push('area');
+  if (r.bhkMin == null && r.bhkMax == null && r.carpetMinSqft == null) missing.push('size');
+  if (missing.length > 0) {
+    reasons.push(minus('thin_requirement', `No ${missing.join(', ')} in requirement yet`, 0));
+    const cap = missing.length >= 2 ? 59 : 79;
+    if (score > cap) score = cap;
+  }
+
   const final = Math.max(0, Math.min(100, Math.round(score)));
   const band = bandFor(final);
   if (!band) return null;

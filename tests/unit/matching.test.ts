@@ -287,7 +287,7 @@ describe('scoreMatch: scores and reasons', () => {
     expect(labels(m)).toContain('Owner prefers a different tenant profile');
   });
 
-  it('missing requirement fields are neutral', () => {
+  it('a requirement with no budget, area or size is capped at Fair and says why', () => {
     const r = tenant({
       bhkMin: null,
       bhkMax: null,
@@ -301,8 +301,9 @@ describe('scoreMatch: scores and reasons', () => {
       tenantProfile: null,
     });
     const m = scoreMatch(rentListing(), r, ctx)!;
-    expect(m.score).toBe(100);
-    expect(m.reasons).toEqual([]);
+    expect(m.score).toBe(59);
+    expect(m.band).toBe('fair');
+    expect(m.reasons.some((x) => x.code === 'thin_requirement')).toBe(true);
   });
 
   it('several misses drop to Good or Fair, never below 40', () => {

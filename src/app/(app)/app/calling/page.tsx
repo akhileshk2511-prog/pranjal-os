@@ -1,5 +1,6 @@
-import { ComingSoon } from '@/components/app/coming-soon';
+import { redirect } from 'next/navigation';
 
+// The nav's "Calling floor" entry: the floor lives at /app/calls (M6).
 export default function Page() {
-  return <ComingSoon href="/app/calling" />;
+  redirect('/app/calls');
 }

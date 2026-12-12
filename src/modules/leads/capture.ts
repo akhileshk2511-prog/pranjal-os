@@ -4,6 +4,7 @@
 // matching recompute after commit. Target: under 300 ms end to end.
 import 'server-only';
 import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { resolveCampaignInTx } from '@/modules/campaigns/resolve';
 import { withOrg, type Tx } from '@/db/client';
 import {
   activities, assignmentLog, contactConsents, contacts, leadEnquiries, leadSources, leads, listings, pipelines, roles,
@@ -220,6 +221,10 @@ export async function captureLead(raw: CaptureInput): Promise<CaptureResult> {
 
   const out = await withOrg({ orgId: p.orgId, userId: null }, async (tx) => {
     const srcId = await sourceId(tx, p.orgId, p.source);
+    const campaignId = await resolveCampaignInTx(tx, {
+      campaignId: p.campaignId,
+      utmCampaign: (p.lastTouch ?? p.utm ?? p.firstTouch)?.utmCampaign,
+    });
     const [listing] = p.listingId ? await tx.select().from(listings).where(eq(listings.id, p.listingId)).limit(1) : [];
     const listingCode = listing?.code ?? null;
     const now = new Date();
@@ -285,7 +290,14 @@ export async function captureLead(raw: CaptureInput): Promise<CaptureResult> {
       const mm = Array.from(new Set([...(open.microMarketIds ?? []), ...req.microMarketIds]));
       await tx
         .update(leads)
-        .set({ reEngagedCount: sql`${leads.reEngagedCount} + 1`, lastEnquiryAt: now, lastActivityAt: now, microMarketIds: mm, updatedAt: now })
+        .set({
+          reEngagedCount: sql`${leads.reEngagedCount} + 1`,
+          lastEnquiryAt: now,
+          lastActivityAt: now,
+          microMarketIds: mm,
+          ...(campaignId ? { campaignId: sql`coalesce(${leads.campaignId}, ${campaignId}::uuid)` } : {}),
+          updatedAt: now,
+        })
         .where(eq(leads.id, leadId));
     } else {
       // Previous (closed) lead's owner, for stickiness.
@@ -329,6 +341,7 @@ export async function captureLead(raw: CaptureInput): Promise<CaptureResult> {
           temperature: p.kind === 'visit_request' ? 'hot' : 'warm',
           sourceId: srcId,
           subSource: p.sourceDetail ?? null,
+          campaignId,
           intent: req.intent,
           segment: req.segment,
           propertyTypes: req.propertyTypes,
@@ -373,6 +386,7 @@ export async function captureLead(raw: CaptureInput): Promise<CaptureResult> {
         contactId,
         sourceId: srcId,
         subSource: p.sourceDetail ?? null,
+        campaignId,
         listingId: listing?.id ?? null,
         projectId: listing?.projectId ?? null,
         externalId: p.externalId ?? null,
@@ -446,6 +460,7 @@ export async function captureLead(raw: CaptureInput): Promise<CaptureResult> {
         })
       : Promise.resolve(),
     enqueueMatchRecompute('requirement', out.leadId, p.orgId),
+    out.isNew && p.kind !== 'call_click' ? import('@/modules/calls/insta').then((m) => m.maybeQueueInstaCall(p.orgId, out.leadId, out.ownerUserId)) : Promise.resolve(),
   ]);
 
   return {

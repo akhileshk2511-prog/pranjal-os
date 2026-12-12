@@ -68,6 +68,8 @@ import { LEAD_ORDER_KEY, LeadPanel } from "../detail";
 import { INTENT_LABEL, PURPOSE_LABEL, TEMP_LABEL } from "../schema";
 import { MergeDialog } from "./merge-dialog";
 import { NewLeadSheet } from "./new-lead-form";
+import { CallDock } from "@/modules/calls/components/call-button";
+import { launchCall } from "@/modules/calls/components/call-store";
 
 const DAY = 86_400_000;
 const showPhone = (p: string | null) =>
@@ -727,9 +729,7 @@ export function LeadsView({
       if (!row)
         return void toast("Pick a lead first (J and K move, Enter opens)");
       if (k === "c")
-        toast(`Call ${row.name}: dialling arrives with calling in M6`, {
-          description: "Nothing was dialled.",
-        });
+        void launchCall({ leadId: row.id });
       if (k === "w")
         toast(`WhatsApp ${row.name}: messaging arrives with the inbox in M7`, {
           description: "Nothing was sent.",
@@ -794,6 +794,7 @@ export function LeadsView({
 
   return (
     <>
+      <CallDock />
       <PageHeader
         title="Leads"
         description={`${rows.length.toLocaleString("en-IN")} leads${loadingMore ? ", loading more" : ""}.`}

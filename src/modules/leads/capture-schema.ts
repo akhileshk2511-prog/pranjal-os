@@ -49,6 +49,8 @@ export const captureSchema = z.object({
   ip: z.string().max(64).optional(),
   userAgent: z.string().max(500).optional(),
   externalId: z.string().max(200).optional(),
+  /** Campaign when already known (tracking number, email or short code). Else resolved from utm_campaign = campaign code. */
+  campaignId: z.uuid().optional(),
   /** Consent source label; defaults to website_form:{kind}. CRM manual add passes e.g. crm_manual:walk_in. */
   consentSource: z.string().max(80).optional(),
   consent: z.object({
