@@ -70,6 +70,12 @@ import { MergeDialog } from "./merge-dialog";
 import { NewLeadSheet } from "./new-lead-form";
 import { CallDock } from "@/modules/calls/components/call-button";
 import { launchCall } from "@/modules/calls/components/call-store";
+import dynamic from "next/dynamic";
+
+const WhatsAppComposer = dynamic(
+  () => import("@/modules/messaging/components/whatsapp-composer").then((m) => m.WhatsAppComposer),
+  { ssr: false },
+);
 
 const DAY = 86_400_000;
 const showPhone = (p: string | null) =>
@@ -164,6 +170,7 @@ export function LeadsView({
     rows: LeadRow[];
   }>(null);
   const [merge, setMerge] = React.useState<null | [string, string]>(null);
+  const [waLead, setWaLead] = React.useState<null | { id: string; name: string }>(null);
   const filteredRef = React.useRef<LeadRow[]>(initial.rows);
 
   // Stream the remaining pages (keyset) in the background.
@@ -730,10 +737,7 @@ export function LeadsView({
         return void toast("Pick a lead first (J and K move, Enter opens)");
       if (k === "c")
         void launchCall({ leadId: row.id });
-      if (k === "w")
-        toast(`WhatsApp ${row.name}: messaging arrives with the inbox in M7`, {
-          description: "Nothing was sent.",
-        });
+      if (k === "w") setWaLead({ id: row.id, name: row.name });
       if (k === "v")
         toast(`Visit for ${row.name}: scheduling arrives with visits in M8`);
     };
@@ -795,6 +799,14 @@ export function LeadsView({
   return (
     <>
       <CallDock />
+      {waLead ? (
+        <WhatsAppComposer
+          leadId={waLead.id}
+          title={waLead.name}
+          open
+          onOpenChange={(o) => !o && setWaLead(null)}
+        />
+      ) : null}
       <PageHeader
         title="Leads"
         description={`${rows.length.toLocaleString("en-IN")} leads${loadingMore ? ", loading more" : ""}.`}

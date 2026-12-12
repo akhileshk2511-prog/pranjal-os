@@ -15,6 +15,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { formatDate, formatFloor, formatINR, formatPhone } from '@/lib/format';
 import { MatchesPanel } from '@/modules/matching/components';
+import { ListingBookVisit } from '@/modules/visits/components/listing-book-visit';
 import { Chips, PanelLoading, Placeholder } from '@/modules/buildings/components/pms-ui';
 import { duplicateListing, saveWebsiteFields, setListingPublished } from '../actions';
 import {
@@ -101,6 +102,7 @@ function PanelActions({
           {LISTING_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
         </select>
       ) : null}
+      <ListingBookVisit listingId={row.id} listingCode={row.code} />
       {row.canEdit ? <Button size="sm" variant="ghost" onClick={duplicate} disabled={busy}><Copy aria-hidden /> Duplicate</Button> : null}
       {canDelete && row.canEdit ? <Button size="sm" variant="ghost" onClick={() => onDelete(row)}><Trash2 aria-hidden /> Delete</Button> : null}
     </>

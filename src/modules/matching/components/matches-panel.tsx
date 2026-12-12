@@ -1,6 +1,6 @@
 'use client';
 // Ranked matches for a listing (buyers and tenants) or for a requirement (listings), grouped Strong, Good, Fair,
-// with plain reasons as chips. Bulk "Share" records the share now; tracked WhatsApp sharing arrives in M7.
+// with plain reasons as chips. Bulk "Share" sends tracked links (WhatsApp, email or SMS), one message per lead.
 import * as React from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,7 +13,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/brand/empty-state';
 import { formatBhk, formatINRCompact, formatRelative } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { getMatches, markMatchesShared, setMatchStatus } from '../actions';
+import { getMatches, setMatchStatus } from '../actions';
+import { shareMatches } from '@/modules/shares/actions';
+import { ShareDialog } from '@/modules/shares/components/share-dialog';
+import type { ShareChannel } from '@/modules/shares/types';
 import type { MatchRow } from '../queries';
 
 type Props =
@@ -82,16 +85,21 @@ export function MatchesPanel(props: Props) {
       }),
   });
 
+  const [shareOpen, setShareOpen] = React.useState(false);
   const share = useMutation({
-    mutationFn: async (ids: string[]) => {
-      const res = await markMatchesShared({ ids });
+    mutationFn: async (v: { ids: string[]; channel: ShareChannel; message?: string }) => {
+      const res = await shareMatches({ matchIds: v.ids, channel: v.channel, message: v.message });
       if (!res.ok) throw new Error(res.error);
-      return res.data.shared;
+      return res.data;
     },
-    onSuccess: (n) => {
+    onSuccess: (r) => {
       setSelected(new Set());
+      setShareOpen(false);
       void qc.invalidateQueries({ queryKey: key });
-      toast.success(`Marked ${n} as shared`, { description: 'Tracked WhatsApp sharing arrives with messaging (M7).' });
+      const parts = [`${r.links} link${r.links === 1 ? '' : 's'} in ${r.sent} message${r.sent === 1 ? '' : 's'}`];
+      if (r.skipped.length) parts.push(`${r.skipped.length} skipped: ${r.skipped.map((s) => s.reason).join(', ')}`);
+      if (r.failed) parts.push(`${r.failed} not delivered`);
+      (r.sent ? toast.success : toast.warning)(r.sent ? 'Shared' : 'Nothing was sent', { description: parts.join('. ') });
     },
     onError: (e) => toast.error((e as Error).message),
   });
@@ -123,7 +131,7 @@ export function MatchesPanel(props: Props) {
         <div className="ml-auto flex gap-2">
           {selected.size > 0 ? (
             <>
-              <Button size="sm" onClick={() => share.mutate([...selected])} disabled={share.isPending}>
+              <Button size="sm" onClick={() => setShareOpen(true)} disabled={share.isPending}>
                 <Send aria-hidden /> Share {selected.size}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => dismiss.mutate([...selected])}>
@@ -172,6 +180,14 @@ export function MatchesPanel(props: Props) {
           );
         })
       )}
+      <ShareDialog
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        title={`Share ${selected.size} match${selected.size === 1 ? '' : 'es'}`}
+        description={side === 'listing' ? 'Each buyer or tenant gets their own message with a tracked link.' : 'One message with a tracked link per listing.'}
+        pending={share.isPending}
+        onShare={(v) => share.mutate({ ids: [...selected], ...v })}
+      />
       {q.data && rows[0] ? (
         <p className="text-caption text-fg-muted">Updated {formatRelative(rows[0].computedAt)}</p>
       ) : null}

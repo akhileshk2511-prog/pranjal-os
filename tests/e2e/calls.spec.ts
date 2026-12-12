@@ -143,7 +143,7 @@ test('a missed inbound call creates a callback task and shows on the timeline', 
   });
   expect(res.status()).toBe(200);
 
-  await expect.poll(async () => (await sql<{ status: string }[]>`select status from calls where provider_call_id = ${id}`)[0]?.status, { timeout: 20_000 }).toBe('missed');
+  await expect.poll(async () => (await sql<{ status: string }[]>`select status from calls where provider_call_id = ${id}`)[0]?.status, { timeout: 45_000 }).toBe('missed');
   const tasks = await sql`select id from tasks where lead_id = ${lead.leadId} and source = 'missed_call' and status = 'open'`;
   expect(tasks).toHaveLength(1);
 

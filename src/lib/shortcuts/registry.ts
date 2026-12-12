@@ -65,5 +65,11 @@ export const SHORTCUTS: ShortcutRow[] = [
   { scope: 'Record', keys: ['V'], action: 'Book visit' },
   { scope: 'Record', keys: ['T'], action: 'Add task' },
   { scope: 'Record', keys: ['N'], action: 'Add note' },
+  { scope: 'Inbox', keys: ['J'], action: 'Next conversation' },
+  { scope: 'Inbox', keys: ['K'], action: 'Previous conversation' },
+  { scope: 'Inbox', keys: ['R'], action: 'Reply' },
+  { scope: 'Inbox', keys: ['A'], action: 'Assign' },
+  { scope: 'Inbox', keys: ['E'], action: 'Close conversation' },
+  { scope: 'Inbox', keys: ['/'], action: 'Canned replies (in the composer)' },
   { scope: 'Forms', keys: ['Ctrl/Cmd', 'Enter'], action: 'Save and close' },
 ];

@@ -10,6 +10,9 @@ import { seedContent } from './content';
 import { seedLeads } from './leads';
 import { seedCampaigns } from './campaigns';
 import { seedCalls } from './calls';
+import { seedVisits } from './visits';
+import { seedMessaging } from './messaging';
+import { seedTemplates } from './templates';
 
 export async function runSeed(url: string, demoPassword: string) {
   const client = postgres(url, { max: 1, onnotice: () => {} });
@@ -25,7 +28,10 @@ export async function runSeed(url: string, demoPassword: string) {
     const leadSeed = await seedLeads(db, core); // M4: 600 leads with timelines (needs listings + pipelines)
     const campaignSeed = await seedCampaigns(db, core); // M5: demo campaigns (needs leads + projects)
     const callSeed = await seedCalls(db, core); // M6: dispositions, call logs with recordings, 2 calling lists
-    return { calls: callSeed, core, users: DEMO_USERS.length, pipelines: Object.keys(pipelines.pipelines).length, pms, requirements, content, leads: leadSeed, campaigns: campaignSeed };
+    const visitSeed = await seedVisits(db, core); // M8: site visits, feedback, today's routes, reminders
+    const messagingSeed = await seedMessaging(db, core); // M7: unified inbox conversations, canned replies, WhatsApp templates
+    const templateSeed = await seedTemplates(db, core); // M7 lane B: share/broadcast/email templates, marketing consent, tags
+    return { templates: templateSeed, messaging: messagingSeed, visits: visitSeed, calls: callSeed, core, users: DEMO_USERS.length, pipelines: Object.keys(pipelines.pipelines).length, pms, requirements, content, leads: leadSeed, campaigns: campaignSeed };
   } finally {
     await client.end();
   }

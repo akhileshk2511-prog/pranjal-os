@@ -25,6 +25,7 @@ export interface QueuePayloads {
   'deposit.statement': { orgId: string; leaseId: string };
   'msg.send': { orgId: string; messageId: string };
   'msg.broadcast': { orgId: string; broadcastId: string };
+  'email.campaign': { orgId: string; campaignId: string };
   'call.post': { orgId: string; callId: string };
   'ai.task': { orgId: string; kind: string; input: Record<string, unknown> };
   'import.run': { orgId: string; userId: string; importId: string };
@@ -41,6 +42,7 @@ export interface QueuePayloads {
   'telephony.event': { event: import('@/integrations/telephony/types').TelephonyEvent; attempt?: number };
   'call.insta': { orgId: string; leadId: string; userId: string };
   'queue.scrub': { orgId: string; queueId: string };
+  'whatsapp.event': { event: import('@/integrations/whatsapp/types').WaEvent; attempt?: number };
 }
 
 export type QueueName = keyof QueuePayloads;
@@ -57,10 +59,11 @@ export const QUEUE_NAMES = [
   'system.ping', 'notifications.deliver', 'lead.ingest', 'lead.route', 'lead.sla', 'lead.ack',
   'lead.score', 'lead.score.nightly',
   'match.listing', 'match.requirement', 'notify.send', 'reminder.tick', 'digest.daily', 'lease.renewal',
-  'deposit.statement', 'msg.send', 'msg.broadcast', 'call.post', 'ai.task', 'import.run', 'export.run',
+  'deposit.statement', 'msg.send', 'msg.broadcast', 'email.campaign', 'call.post', 'ai.task', 'import.run', 'export.run',
   'pdf.render', 'media.process', 'workflow.run', 'ads.conversion', 'ads.audience', 'portal.syndicate',
   'report.scheduled', 'cache.revalidate', 'webhook.deliver',
   'telephony.event', 'call.insta', 'queue.scrub',
+  'whatsapp.event',
 ] as const satisfies readonly QueueName[];
 
 // Compile-time check that QUEUE_NAMES covers every key of QueuePayloads.

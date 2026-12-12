@@ -2,14 +2,15 @@
 // Integrations Playground (dev and director only): fires clearly fake sample leads at our own webhook routes,
 // signed exactly as the real provider would sign them, so the whole path (verify, idempotency, capture,
 // routing, realtime) runs end to end. Fake numbers only (+91 90000 6XXXX), example.com emails.
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import { headers } from 'next/headers';
 import { withOrg } from '@/db/client';
-import { trackingEmails, trackingNumbers } from '@/db/schema';
+import { contacts, conversations, trackingEmails, trackingNumbers } from '@/db/schema';
 import { ctwaFixture, googleFixture, mockMetaLead, MOCK_PAGES } from '@/integrations/ads';
 import { emailFixture } from '@/integrations/inbound-email';
 import { PORTAL_SPECS, fakePerson, hmacHex, isPortalKey, portalFixture } from '@/integrations/portals';
 import { simulateInbound, simulateMissed } from '@/integrations/telephony';
+import { cloudInboundFixture } from '@/integrations/whatsapp/cloud';
 import type { ActionResult } from '@/lib/action';
 import { requireSession } from '@/lib/auth';
 import type { Session } from '@/lib/auth/types';
@@ -57,7 +58,25 @@ export async function fireSample(input: { kind: PlaygroundKind; seed?: number })
   const base: Omit<FireResult, 'eventIds' | 'duplicate' | 'httpStatus'> = { kind, seed, phone10: person.phone10, startedAt };
 
   if (kind === 'whatsapp_reply') {
-    return { ok: true, data: { ...base, eventIds: [], duplicate: false, httpStatus: null, note: 'WhatsApp replies arrive with the inbox in M7. Nothing was sent.' } };
+    // A customer replying on WhatsApp: the newest WhatsApp conversation we messaged (or a fake new number) writes back
+    // through the signed WhatsApp webhook, so it lands in the inbox and on the lead timeline in realtime.
+    const { secret } = await providerSecret(s.orgId, 'ctwa');
+    if (!secret) return { ok: false, error: 'Click-to-WhatsApp is disconnected, so the WhatsApp webhook has no secret' };
+    const recent = await withOrg({ orgId: s.orgId }, async (tx) => {
+      const [c] = await tx
+        .select({ address: conversations.channelAddress, name: contacts.fullName })
+        .from(conversations)
+        .leftJoin(contacts, eq(contacts.id, conversations.contactId))
+        .where(and(eq(conversations.channel, 'whatsapp'), isNull(conversations.deletedAt), sql`${conversations.channelAddress} like '+9190000%'`))
+        .orderBy(desc(conversations.lastMessageAt))
+        .limit(1);
+      return c ?? null;
+    });
+    const from = recent?.address ?? `+91${person.phone10}`;
+    const raw = JSON.stringify(cloudInboundFixture({ id: `wamid.pg.${seed}`, from, name: recent?.name ?? person.name, text: 'Yes, still interested. Can we see it this weekend? (sample)' }));
+    const res = await fetch(`${await origin()}/api/webhooks/whatsapp`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-pranjal-simulated': '1', 'x-hub-signature-256': sig(secret, raw) }, body: raw, cache: 'no-store' });
+    if (!res.ok) return { ok: false, error: `WhatsApp webhook answered ${res.status}` };
+    return { ok: true, data: { ...base, phone10: from.slice(-10), eventIds: [], duplicate: false, httpStatus: res.status, note: `Reply from ${recent?.name ?? 'a new number'} is in the Inbox.` } };
   }
   if (kind === 'call' || kind === 'missed_call') {
     const to = await withOrg({ orgId: s.orgId }, async (tx) => {

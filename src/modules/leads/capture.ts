@@ -138,6 +138,21 @@ export function inferRequirement(
   };
 }
 
+/** Overlays an explicit requirement (walk-in chips) on the inferred one. Only fields that were given win. */
+export function withExplicitRequirement(base: InferredRequirement, r: CaptureParsed['requirement']): InferredRequirement {
+  if (!r) return base;
+  const out = { ...base };
+  if (r.segment) out.segment = r.segment;
+  if (r.propertyTypes?.length) out.propertyTypes = r.propertyTypes as InferredRequirement['propertyTypes'];
+  if (r.bhkMin !== undefined) out.bhkMin = r.bhkMin;
+  if (r.bhkMax !== undefined) out.bhkMax = r.bhkMax;
+  if (r.budgetMinPaise !== undefined) out.budgetMinPaise = r.budgetMinPaise;
+  if (r.budgetMaxPaise !== undefined) out.budgetMaxPaise = r.budgetMaxPaise;
+  if (r.rentMaxPaise !== undefined) out.rentMaxPaise = r.rentMaxPaise;
+  if (r.microMarketIds?.length) out.microMarketIds = Array.from(new Set([...r.microMarketIds, ...out.microMarketIds]));
+  return out;
+}
+
 function dealTypeFor(intent: Intent, segment: 'residential' | 'commercial', listingType?: ListingRow['listingType']) {
   if (listingType === 'new_project') return 'new_project' as const;
   if (segment === 'commercial') return intent === 'rent' || intent === 'lease' ? ('commercial_lease' as const) : ('commercial_sale' as const);
@@ -159,6 +174,8 @@ function activityFor(kind: CaptureKind, p: CaptureParsed, listingCode: string | 
       return { type: 'call', title: `Tapped Call${on}` };
     case 'owner_listing':
       return { type: 'enquiry', title: 'Owner wants to list a property' };
+    case 'walk_in':
+      return { type: 'visit', title: `Walked in to the office${p.sourceDetail ? ` (${p.sourceDetail})` : ''}` };
     default:
       return { type: 'enquiry', title: `Website enquiry${on}` };
   }
@@ -237,7 +254,7 @@ export async function captureLead(raw: CaptureInput): Promise<CaptureResult> {
       .orderBy(sql`case when ${contacts.phoneNormalized} = ${key} then 0 else 1 end`, asc(contacts.createdAt))
       .limit(1);
 
-    const req = inferRequirement(listing ?? null, p.intent);
+    const req = withExplicitRequirement(inferRequirement(listing ?? null, p.intent), p.requirement);
     const roleForIntent = req.intent === 'rent' || req.intent === 'lease' ? 'tenant' : req.intent === 'sell' ? 'owner' : req.intent === 'let_out' ? 'landlord' : 'buyer';
 
     let contactId: string;
@@ -338,7 +355,7 @@ export async function captureLead(raw: CaptureInput): Promise<CaptureResult> {
           pipelineId: pipe.id,
           stageId: stage.id,
           status: 'new',
-          temperature: p.kind === 'visit_request' ? 'hot' : 'warm',
+          temperature: p.kind === 'visit_request' || p.kind === 'walk_in' ? 'hot' : 'warm',
           sourceId: srcId,
           subSource: p.sourceDetail ?? null,
           campaignId,
@@ -452,7 +469,7 @@ export async function captureLead(raw: CaptureInput): Promise<CaptureResult> {
   await Promise.allSettled([
     publish(topics.org(p.orgId), out.isNew ? 'lead.created' : 'lead.reengaged', payload),
     publish(topics.orgLeads(p.orgId), out.isNew ? 'lead.created' : 'lead.reengaged', payload),
-    out.ownerUserId
+    out.ownerUserId && p.notifyOwner
       ? toastUser(out.ownerUserId, {
           title: out.isNew ? `New lead from ${sourceLabel(p.source)} assigned to you` : `${p.name} enquired again`,
           description: `${p.name}, ${out.leadCode}${out.listingCode ? ` on ${out.listingCode}` : ''}`,
@@ -460,7 +477,7 @@ export async function captureLead(raw: CaptureInput): Promise<CaptureResult> {
         })
       : Promise.resolve(),
     enqueueMatchRecompute('requirement', out.leadId, p.orgId),
-    out.isNew && p.kind !== 'call_click' ? import('@/modules/calls/insta').then((m) => m.maybeQueueInstaCall(p.orgId, out.leadId, out.ownerUserId)) : Promise.resolve(),
+    out.isNew && p.kind !== 'call_click' && p.kind !== 'walk_in' ? import('@/modules/calls/insta').then((m) => m.maybeQueueInstaCall(p.orgId, out.leadId, out.ownerUserId)) : Promise.resolve(),
   ]);
 
   return {

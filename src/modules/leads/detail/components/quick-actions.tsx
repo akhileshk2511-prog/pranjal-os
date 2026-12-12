@@ -1,6 +1,6 @@
 'use client';
 // Quick actions on the lead record: Call, WhatsApp, Log call, Note, Task, Book visit, Share listing.
-// Call and WhatsApp only open the user's own dialer / WhatsApp after an audited reveal; nothing is sent from the server.
+// Calls go through the telephony adapter and WhatsApp through the inbox (both mock in development); numbers never reach the browser.
 import * as React from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -13,9 +13,13 @@ import { createLeadTask, logLeadCall } from '../actions';
 import { CallDock } from '@/modules/calls/components/call-button';
 import { launchCall } from '@/modules/calls/components/call-store';
 import type { LeadRecord } from '../types';
+import { BookVisitDialog, usePrefetchBooking } from '@/modules/visits/components/book-visit-dialog';
+import dynamic from 'next/dynamic';
+
+const WhatsAppComposer = dynamic(() => import('@/modules/messaging/components/whatsapp-composer').then((m) => m.WhatsAppComposer), { ssr: false });
 import type { useRevealedPhone } from './left-column';
 
-export type QuickDialog = 'call' | 'task' | 'visit' | null;
+export type QuickDialog = 'call' | 'task' | 'visit' | 'whatsapp' | null;
 
 const OUTCOMES = [
   ['connected', 'Connected'], ['no_answer', 'No answer'], ['busy', 'Busy'], ['callback', 'Call back later'],
@@ -43,13 +47,12 @@ export function useQuickActions(lead: LeadRecord, phone: ReturnType<typeof useRe
     if (blocked) return void toast.error('This contact asked not to be contacted');
     await launchCall({ leadId: lead.id });
   }, [blocked, lead.id]);
+  // WhatsApp opens the in-app composer: the 24 hour window, templates and ticks live there.
   const whatsapp = React.useCallback(async () => {
     if (blocked) return void toast.error('This contact asked not to be contacted');
-    if (!lead.canRevealPhone) return void toast.error('Your role cannot see this number. Ask the owner to message.');
-    const p = await phone.reveal();
-    const n = (p?.whatsapp ?? p?.phone)?.replace(/\D/g, '');
-    if (n) window.open(`https://wa.me/${n}`, '_blank', 'noopener,noreferrer');
-  }, [blocked, lead.canRevealPhone, phone]);
+    void phone;
+    setDialog('whatsapp');
+  }, [blocked, phone]);
   const note = React.useCallback(() => {
     document.getElementById(composerId({ type: 'lead', id: lead.id }))?.focus();
   }, [lead.id]);
@@ -57,23 +60,27 @@ export function useQuickActions(lead: LeadRecord, phone: ReturnType<typeof useRe
 }
 
 export function QuickActions({ lead, qa }: { lead: LeadRecord; qa: ReturnType<typeof useQuickActions> }) {
-  const items: { key: string; label: string; kbd: string; Icon: React.ComponentType<{ className?: string }>; onClick: () => void }[] = [
+  const prefetchBooking = usePrefetchBooking(lead.id);
+  const items: { key: string; label: string; kbd: string; Icon: React.ComponentType<{ className?: string }>; onClick: () => void; onWarm?: () => void }[] = [
     { key: 'call', label: 'Call', kbd: 'C', Icon: Phone, onClick: () => void qa.call() },
     { key: 'wa', label: 'WhatsApp', kbd: 'W', Icon: MessageCircle, onClick: () => void qa.whatsapp() },
     { key: 'log', label: 'Log call', kbd: 'L', Icon: PhoneCall, onClick: () => qa.setDialog('call') },
     { key: 'note', label: 'Note', kbd: 'N', Icon: StickyNote, onClick: qa.note },
     { key: 'task', label: 'Task', kbd: 'T', Icon: CheckSquare, onClick: () => qa.setDialog('task') },
-    { key: 'visit', label: 'Book visit', kbd: 'V', Icon: CalendarPlus, onClick: () => qa.setDialog('visit') },
+    { key: 'visit', label: 'Book visit', kbd: 'V', Icon: CalendarPlus, onClick: () => qa.setDialog('visit'), onWarm: prefetchBooking },
     { key: 'share', label: 'Share listing', kbd: '', Icon: Send, onClick: () => toast('Share listings from the Matches card for now. One-tap sharing arrives with WhatsApp.') },
   ];
   return (
     <>
       <div className="grid grid-cols-4 gap-1 px-4 py-3" data-testid="quick-actions">
-        {items.map(({ key, label, kbd, Icon, onClick }) => (
+        {items.map(({ key, label, kbd, Icon, onClick, onWarm }) => (
           <button
             key={key}
             type="button"
             onClick={onClick}
+            onPointerEnter={onWarm}
+            onFocus={onWarm}
+            data-testid={`qa-${key}`}
             title={kbd ? `${label} (${kbd})` : label}
             className="flex flex-col items-center gap-1 rounded-md px-1 py-2 text-xs text-neutral-700 hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
           >
@@ -84,7 +91,9 @@ export function QuickActions({ lead, qa }: { lead: LeadRecord; qa: ReturnType<ty
       </div>
       <CallDock />
       <LogCallDialog lead={lead} open={qa.dialog === 'call'} onOpenChange={(o) => qa.setDialog(o ? 'call' : null)} />
-      <TaskDialog lead={lead} kind={qa.dialog === 'visit' ? 'visit' : 'task'} open={qa.dialog === 'task' || qa.dialog === 'visit'} onOpenChange={(o) => !o && qa.setDialog(null)} />
+      <TaskDialog lead={lead} kind="task" open={qa.dialog === 'task'} onOpenChange={(o) => !o && qa.setDialog(null)} />
+      <BookVisitDialog leadId={lead.id} open={qa.dialog === 'visit'} onOpenChange={(o) => !o && qa.setDialog(null)} />
+      {qa.dialog === 'whatsapp' ? <WhatsAppComposer leadId={lead.id} title={lead.contact.fullName} open onOpenChange={(o) => !o && qa.setDialog(null)} /> : null}
     </>
   );
 }

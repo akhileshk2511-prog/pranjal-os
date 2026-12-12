@@ -3,7 +3,7 @@
 import { z } from 'zod';
 
 export const CAPTURE_INTENTS = ['buy', 'rent', 'lease', 'invest', 'sell', 'let_out'] as const;
-export const CAPTURE_KINDS = ['enquiry', 'visit_request', 'callback', 'whatsapp_click', 'call_click', 'owner_listing'] as const;
+export const CAPTURE_KINDS = ['enquiry', 'visit_request', 'callback', 'whatsapp_click', 'call_click', 'owner_listing', 'walk_in'] as const;
 export const CONSENT_PURPOSES = ['data_processing', 'marketing', 'transactional', 'calls', 'whatsapp', 'sms', 'email', 'ads_matching'] as const;
 
 export type CaptureKind = (typeof CAPTURE_KINDS)[number];
@@ -53,6 +53,21 @@ export const captureSchema = z.object({
   campaignId: z.uuid().optional(),
   /** Consent source label; defaults to website_form:{kind}. CRM manual add passes e.g. crm_manual:walk_in. */
   consentSource: z.string().max(80).optional(),
+  /** Explicit requirement (walk-in chips, front desk). Fields given here win over what the listing implies. */
+  requirement: z
+    .object({
+      segment: z.enum(['residential', 'commercial']).optional(),
+      propertyTypes: z.array(z.string().max(40)).max(10).optional(),
+      bhkMin: z.number().int().min(0).max(10).nullable().optional(),
+      bhkMax: z.number().int().min(0).max(10).nullable().optional(),
+      budgetMinPaise: z.number().int().nonnegative().nullable().optional(),
+      budgetMaxPaise: z.number().int().nonnegative().nullable().optional(),
+      rentMaxPaise: z.number().int().nonnegative().nullable().optional(),
+      microMarketIds: z.array(z.uuid()).max(20).optional(),
+    })
+    .optional(),
+  /** Toast the assigned owner from captureLead (default). Walk-ins send their own, richer toast. */
+  notifyOwner: z.boolean().default(true),
   consent: z.object({
     purposes: z.array(z.enum(CONSENT_PURPOSES)).default(['data_processing', 'transactional']),
     noticeVersion: z.string().max(40).default('site-v1'),

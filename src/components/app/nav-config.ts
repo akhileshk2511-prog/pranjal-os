@@ -87,6 +87,7 @@ export const NAV: NavGroup[] = [
       { label: 'Campaigns', href: '/app/campaigns', icon: 'campaigns', module: 'campaigns', milestone: 'M5' },
       { label: 'Automations', href: '/app/automations', icon: 'automations', module: 'automation', milestone: 'M11' },
       { label: 'Broadcasts', href: '/app/broadcasts', icon: 'broadcasts', module: 'broadcasts', milestone: 'M7' },
+      { label: 'Email campaigns', href: '/app/email-campaigns', icon: 'broadcasts', module: 'broadcasts', milestone: 'M7' },
       { label: 'Segments', href: '/app/segments', icon: 'segments', module: 'segments', milestone: 'M11' },
       { label: 'Templates', href: '/app/templates', icon: 'templates', module: 'templates', milestone: 'M7' },
       { label: 'Ad performance', href: '/app/ads', icon: 'ads', module: 'ads', milestone: 'M11' },

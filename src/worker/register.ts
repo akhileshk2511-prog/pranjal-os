@@ -11,6 +11,9 @@ import { leadRoute } from './handlers/routing';
 import { digestDaily, reminderTick } from './handlers/tasks';
 import { callInsta, queueScrub, telephonyEvent } from './handlers/telephony';
 import { leadIngest } from './handlers/ingest';
+import { emailCampaign, msgBroadcast } from './handlers/messaging-out';
+import { visitReminderTick } from '@/modules/visits/jobs';
+import { whatsappEvent } from './handlers/whatsapp';
 
 export async function registerHandlers(boss: PgBoss): Promise<QueueName[]> {
   const fast = { pollingIntervalSeconds: 2, notifyPollingIntervalSeconds: 30 } as const;
@@ -27,6 +30,7 @@ export async function registerHandlers(boss: PgBoss): Promise<QueueName[]> {
   await boss.work('lead.ingest', { pollingIntervalSeconds: 2, batchSize: 5 }, leadIngest);
   await boss.work('reminder.tick', fast, async () => {
     await reminderTick();
+    await visitReminderTick(); // M8: visit reminders and missed-visit alerts
   });
   await boss.work('digest.daily', fast, async () => {
     await digestDaily();
@@ -34,7 +38,11 @@ export async function registerHandlers(boss: PgBoss): Promise<QueueName[]> {
   await boss.work('telephony.event', { pollingIntervalSeconds: 1, batchSize: 20, localConcurrency: 2, burstWhenBatchFull: true }, telephonyEvent);
   await boss.work('call.insta', fast, callInsta);
   await boss.work('queue.scrub', fast, queueScrub);
-  return ['telephony.event', 'call.insta', 'queue.scrub', 'lead.ingest', 'lead.sla', 'lead.route', 'reminder.tick', 'digest.daily', 'lead.score', 'lead.score.nightly', 'system.ping', 'notifications.deliver', 'media.process', 'match.listing', 'match.requirement', 'import.run'];
+  await boss.work('msg.broadcast', fast, msgBroadcast);
+  await boss.work('email.campaign', fast, emailCampaign);
+  // Delayed jobs (mock receipts) never NOTIFY when they come due, so poll often instead of relying on the 30 s backstop.
+  await boss.work('whatsapp.event', { pollingIntervalSeconds: 0.5, notifyPollingIntervalSeconds: 0.5, batchSize: 20, localConcurrency: 2, burstWhenBatchFull: true }, whatsappEvent);
+  return ['msg.broadcast', 'email.campaign', 'whatsapp.event', 'telephony.event', 'call.insta', 'queue.scrub', 'lead.ingest', 'lead.sla', 'lead.route', 'reminder.tick', 'digest.daily', 'lead.score', 'lead.score.nightly', 'system.ping', 'notifications.deliver', 'media.process', 'match.listing', 'match.requirement', 'import.run'];
 }
 
 /** Cron schedules. Handlers for these queues arrive in later milestones; scheduling is opt-in until then. */
