@@ -13,7 +13,10 @@ import { callInsta, queueScrub, telephonyEvent } from './handlers/telephony';
 import { leadIngest } from './handlers/ingest';
 import { emailCampaign, msgBroadcast } from './handlers/messaging-out';
 import { visitReminderTick } from '@/modules/visits/jobs';
+import { keysOverdueTick } from '@/modules/keys/jobs';
+import { leaseRenewalTick } from '@/modules/leases/jobs';
 import { whatsappEvent } from './handlers/whatsapp';
+import { unitHoldExpire } from '@/modules/inventory/jobs';
 
 export async function registerHandlers(boss: PgBoss): Promise<QueueName[]> {
   const fast = { pollingIntervalSeconds: 2, notifyPollingIntervalSeconds: 30 } as const;
@@ -31,9 +34,14 @@ export async function registerHandlers(boss: PgBoss): Promise<QueueName[]> {
   await boss.work('reminder.tick', fast, async () => {
     await reminderTick();
     await visitReminderTick(); // M8: visit reminders and missed-visit alerts
+    await keysOverdueTick(); // M9: one alert per overdue key checkout
+  });
+  await boss.work('lease.renewal', fast, async () => {
+    await leaseRenewalTick(); // M9: 90/60/30 day renewal reminders, expiry
   });
   await boss.work('digest.daily', fast, async () => {
     await digestDaily();
+    await (await import('@/modules/bookings/jobs')).financeDaily(); // M10 lane D: raise due demands, overdue interest
   });
   await boss.work('telephony.event', { pollingIntervalSeconds: 1, batchSize: 20, localConcurrency: 2, burstWhenBatchFull: true }, telephonyEvent);
   await boss.work('call.insta', fast, callInsta);
@@ -42,7 +50,9 @@ export async function registerHandlers(boss: PgBoss): Promise<QueueName[]> {
   await boss.work('email.campaign', fast, emailCampaign);
   // Delayed jobs (mock receipts) never NOTIFY when they come due, so poll often instead of relying on the 30 s backstop.
   await boss.work('whatsapp.event', { pollingIntervalSeconds: 0.5, notifyPollingIntervalSeconds: 0.5, batchSize: 20, localConcurrency: 2, burstWhenBatchFull: true }, whatsappEvent);
-  return ['msg.broadcast', 'email.campaign', 'whatsapp.event', 'telephony.event', 'call.insta', 'queue.scrub', 'lead.ingest', 'lead.sla', 'lead.route', 'reminder.tick', 'digest.daily', 'lead.score', 'lead.score.nightly', 'system.ping', 'notifications.deliver', 'media.process', 'match.listing', 'match.requirement', 'import.run'];
+  // M10: unit holds end on time (delayed jobs, so poll every second).
+  await boss.work('unit.hold.expire', { pollingIntervalSeconds: 1, batchSize: 20 }, unitHoldExpire);
+  return ['lease.renewal', 'unit.hold.expire', 'msg.broadcast', 'email.campaign', 'whatsapp.event', 'telephony.event', 'call.insta', 'queue.scrub', 'lead.ingest', 'lead.sla', 'lead.route', 'reminder.tick', 'digest.daily', 'lead.score', 'lead.score.nightly', 'system.ping', 'notifications.deliver', 'media.process', 'match.listing', 'match.requirement', 'import.run'];
 }
 
 /** Cron schedules. Handlers for these queues arrive in later milestones; scheduling is opt-in until then. */

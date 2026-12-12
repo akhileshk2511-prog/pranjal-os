@@ -67,7 +67,7 @@ test('director remotely signs out an agent session', async ({ browser }) => {
   const card = director.getByTestId('user-sessions').filter({ hasText: DEMO_USERS.agent });
   await expect(card.getByTestId('session-row').first()).toBeVisible();
   // Sign out every device the agent is on (earlier runs may have left sessions behind).
-  for (let i = 0; i < 10 && (await card.getByTestId('session-row').count()) > 0; i++) {
+  for (let i = 0; i < 60 && (await card.getByTestId('session-row').count()) > 0; i++) {
     const n = await card.getByTestId('session-row').count();
     await card.getByRole('button', { name: /^Sign out/ }).first().click();
     await expect(director.getByText(/Signed out .* on that device/).first()).toBeVisible();

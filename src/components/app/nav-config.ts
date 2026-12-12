@@ -66,6 +66,7 @@ export const NAV: NavGroup[] = [
       { label: 'Leases', href: '/app/leases', icon: 'leases', module: 'leases', milestone: 'M9' },
       { label: 'Deposits', href: '/app/deposits', icon: 'deposits', module: 'deposits', milestone: 'M9' },
       { label: 'Keys', href: '/app/keys', icon: 'keys', module: 'keys', milestone: 'M9' },
+      { label: 'Inspections', href: '/app/inspections', icon: 'forms', module: 'leases', milestone: 'M9' },
       { label: 'Maintenance', href: '/app/maintenance', icon: 'maintenance', module: 'maintenance', milestone: 'M9' },
     ],
   },

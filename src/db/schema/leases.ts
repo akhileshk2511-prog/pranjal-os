@@ -130,6 +130,11 @@ export const maintenanceRequests = pgTable(
     ownerApprovedAt: tstz(),
     resolvedAt: tstz(),
     mediaIds: uuid().array().notNull().default(sql`'{}'::uuid[]`),
+    // M9-B (migration 0005_m9b_maintenance): portal visibility and the final bill.
+    visibleToTenant: boolean().notNull().default(true),
+    visibleToLandlord: boolean().notNull().default(true),
+    actualCostPaise: paise(),
+    costBorneBy: text(), // owner | tenant | agency
   },
   (t) => [index().on(t.organisationId, t.status), index().on(t.organisationId, t.propertyId)],
 );

@@ -31,6 +31,14 @@ export async function runSeed(url: string, demoPassword: string) {
     const visitSeed = await seedVisits(db, core); // M8: site visits, feedback, today's routes, reminders
     const messagingSeed = await seedMessaging(db, core); // M7: unified inbox conversations, canned replies, WhatsApp templates
     const templateSeed = await seedTemplates(db, core); // M7 lane B: share/broadcast/email templates, marketing consent, tags
+    const leaseSeed = await (await import('./leases')).seedLeases(db, core); // M9 lane A: 40 leases, rent schedules, deposit ledgers
+    console.log(`leases seed: ${JSON.stringify(leaseSeed)}`);
+    const opsSeed = await (await import('./property-ops')).seedPropertyOps(db, core); // M9 lane B: keys, inspections, maintenance (after leases)
+    console.log(`property ops seed: ${JSON.stringify(opsSeed)}`);
+    const projectSeed = await (await import('./projects')).seedProjects(db, core); // M10 lane C: towers, 500 units, holds, deals and offers
+    console.log(`projects seed: ${JSON.stringify(projectSeed)}`);
+    const bookingSeed = await (await import('./bookings')).seedBookings(db, core); // M10 lane D: pricing, plans, bookings, demands, payments, commissions, expenses (after projects)
+    console.log(`bookings seed: ${JSON.stringify(bookingSeed)}`);
     return { templates: templateSeed, messaging: messagingSeed, visits: visitSeed, calls: callSeed, core, users: DEMO_USERS.length, pipelines: Object.keys(pipelines.pipelines).length, pms, requirements, content, leads: leadSeed, campaigns: campaignSeed };
   } finally {
     await client.end();

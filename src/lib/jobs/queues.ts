@@ -43,6 +43,7 @@ export interface QueuePayloads {
   'call.insta': { orgId: string; leadId: string; userId: string };
   'queue.scrub': { orgId: string; queueId: string };
   'whatsapp.event': { event: import('@/integrations/whatsapp/types').WaEvent; attempt?: number };
+  'unit.hold.expire': { orgId: string; unitId: string; holdId: string };
 }
 
 export type QueueName = keyof QueuePayloads;
@@ -64,6 +65,7 @@ export const QUEUE_NAMES = [
   'report.scheduled', 'cache.revalidate', 'webhook.deliver',
   'telephony.event', 'call.insta', 'queue.scrub',
   'whatsapp.event',
+  'unit.hold.expire',
 ] as const satisfies readonly QueueName[];
 
 // Compile-time check that QUEUE_NAMES covers every key of QueuePayloads.
