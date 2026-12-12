@@ -42,7 +42,7 @@ export async function authenticateApi(req: Request, scope: ApiScope): Promise<Ap
   if (k.expiresAt && k.expiresAt.getTime() < Date.now()) return { ok: false, response: apiError(401, 'expired', 'This API key has expired') };
   if (!hasScope(k.scopes, scope)) return { ok: false, response: apiError(403, 'forbidden', `This key lacks the ${scope} scope`) };
 
-  const rl = rateLimit(`api:${k.id}`, API_RATE_PER_MIN, 60_000);
+  const rl = await rateLimit(`api:${k.id}`, API_RATE_PER_MIN, 60_000);
   const headers = { 'X-RateLimit-Limit': String(rl.limit), 'X-RateLimit-Remaining': String(rl.remaining) };
   if (!rl.ok) {
     return {

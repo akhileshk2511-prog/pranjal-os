@@ -73,8 +73,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ formKey: strin
 
   const ip = clientIp(req) ?? 'unknown';
   const phoneKey = b.phone.replace(/\D/g, '').slice(-10);
-  const byIp = rateLimit(`form-ip:${ip}`, 8, 10 * 60_000);
-  const byPhone = rateLimit(`form-phone:${phoneKey}`, 4, 10 * 60_000);
+  const byIp = await rateLimit(`form-ip:${ip}`, 8, 10 * 60_000);
+  const byPhone = await rateLimit(`form-phone:${phoneKey}`, 4, 10 * 60_000);
   if (!byIp.ok || !byPhone.ok) {
     const retry = Math.max(byIp.retryAfter, byPhone.retryAfter);
     return apiError(429, 'rate_limited', 'Too many requests. Please try again later.', { retryAfter: retry }, { ...headers, 'Retry-After': String(retry) });

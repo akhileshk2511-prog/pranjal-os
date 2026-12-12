@@ -21,8 +21,8 @@ type Result = { ok: true; label: string } | { ok: false; error: string };
 
 async function guard(token: string): Promise<string | null> {
   const meta = await requestMeta();
-  const a = rateLimit(`visit-token:${token}`, 10, 10 * 60_000);
-  const b = rateLimit(`visit-ip:${meta.ip ?? 'unknown'}`, 30, 10 * 60_000);
+  const a = await rateLimit(`visit-token:${token}`, 10, 10 * 60_000);
+  const b = await rateLimit(`visit-ip:${meta.ip ?? 'unknown'}`, 30, 10 * 60_000);
   return a.ok && b.ok ? null : 'Too many attempts. Please try again in a few minutes or call us.';
 }
 

@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { submitVisitFeedback } from '../actions';
 import { NEXT_STEP_LABEL, type FeedbackInput } from '../schema';
 import type { VisitDTO } from '../types';
+import { enqueueFeedback } from './offline-queue';
 
 type NextStep = NonNullable<FeedbackInput['nextStep']>;
 type Item = { shown: boolean; interestLevel?: number; liked?: string; disliked?: string; budgetReaction?: 'within' | 'stretch' | 'over' };
@@ -15,7 +16,7 @@ type Item = { shown: boolean; interestLevel?: number; liked?: string; disliked?:
 const inputCls = 'h-9 w-full rounded-md border border-neutral-200 bg-white px-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20';
 const chip = (on: boolean) => cn('rounded-full border px-2.5 py-1 text-xs', on ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-neutral-200');
 
-export function FeedbackForm({ visit, onDone }: { visit: VisitDTO; onDone: (r: { stage: string | null }) => void }) {
+export function FeedbackForm({ visit, onDone }: { visit: VisitDTO; onDone: (r: { stage: string | null; queued?: boolean }) => void }) {
   const [items, setItems] = React.useState<Record<string, Item>>(() => Object.fromEntries(visit.listings.map((l) => [l.id, { shown: true }])));
   const [nextStep, setNextStep] = React.useState<NextStep>('thinking');
   const [comments, setComments] = React.useState('');
@@ -26,13 +27,28 @@ export function FeedbackForm({ visit, onDone }: { visit: VisitDTO; onDone: (r: {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    const res = await submitVisitFeedback({
+    const input: FeedbackInput = {
       id: visit.id,
       items: visit.listings.map((l) => ({ visitListingId: l.id, listingId: l.listingId, ...items[l.id]! })),
       nextStep,
       comments: comments || undefined,
       shareWithOwner: share,
-    });
+    };
+    // No signal (lifts, basements): keep the feedback on the phone and send it when the network is back.
+    const saveOffline = () => {
+      enqueueFeedback(input);
+      setBusy(false);
+      toast('Feedback saved on this phone. It will send when you are back online.');
+      // No refresh here: refreshing the page with no network would replace it with the browser's offline page.
+      onDone({ stage: null, queued: true });
+    };
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return saveOffline();
+    let res: Awaited<ReturnType<typeof submitVisitFeedback>>;
+    try {
+      res = await submitVisitFeedback(input);
+    } catch {
+      return saveOffline();
+    }
     setBusy(false);
     if (!res.ok) return void toast.error(res.error);
     toast.success('Feedback saved', { description: res.data.stage ? `Lead moved to ${res.data.stage}` : res.data.followUpId ? 'Follow-up task created' : undefined });

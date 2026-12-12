@@ -16,15 +16,25 @@ import { Button } from '@/components/ui/button';
 import { formatRelative } from '@/lib/format';
 import { isTypingTarget } from '@/lib/shortcuts';
 import { cn } from '@/lib/utils';
+import { idlePrefetch } from '@/lib/pwa/idle';
 import { deleteListing, restoreListing } from '../actions';
 import {
   FURNISHING_LABEL, FURNISHINGS, LISTING_STATUSES, LISTING_TYPE_LABEL, LISTING_TYPES, PROPERTY_TYPE_LABEL, PROPERTY_TYPES,
   STATUS_LABEL, isRental, type ListingStatus,
 } from '../constants';
 import type { ListingRow } from '../types';
-import { ListingsBoard, runStatusMove } from './listings-board';
-import { ListingPanel } from './listing-panel';
+import dynamic from 'next/dynamic';
+import { runStatusMove } from './status-move';
 import { configLabel, PerSqft, PriceTag, StatusBadge, Thumb, TypeBadge } from './listing-ui';
+
+// Loaded on demand so the table paints first: the board (dnd-kit, Motion) only in board view, and the detail
+// panel (matches, visit booking) when a listing is opened. Both are prefetched when the browser is idle.
+const loadBoard = () => import('./listings-board');
+const loadPanel = () => import('./listing-panel');
+const ListingsBoard = dynamic(() => loadBoard().then((m) => m.ListingsBoard), {
+  loading: () => <div className="h-64 animate-pulse rounded-md bg-surface-2" aria-busy="true" />,
+});
+const ListingPanel = dynamic(() => loadPanel().then((m) => m.ListingPanel));
 
 type View = 'table' | 'board' | 'map';
 const VIEWS: { id: View; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -57,6 +67,10 @@ export function ListingsView({
   const pathname = usePathname();
   const search = useSearchParams();
   const panel = useDetailPanel();
+  // Mount the panel from the first open on, so later closes still animate.
+  const [panelUsed, setPanelUsed] = React.useState(false);
+  if (panel.panelId && !panelUsed) setPanelUsed(true);
+  React.useEffect(() => idlePrefetch(loadPanel, loadBoard), []);
   const view = (VIEWS.some((v) => v.id === search.get('view')) ? search.get('view') : 'table') as View;
   const chips = React.useMemo(() => new Set((search.get('chips') ?? '').split(',').filter(Boolean) as Chip[]), [search]);
 
@@ -296,7 +310,7 @@ export function ListingsView({
         )}
       </div>
 
-      <ListingPanel
+      {panelUsed ? <ListingPanel
         row={current}
         onClose={panel.close}
         tab={panel.tab}
@@ -305,7 +319,7 @@ export function ListingsView({
         onDelete={remove}
         onStatus={(r, to) => void runStatusMove(r, to, apply)}
         onPublishedChange={(id, published) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, isPublished: published } : r)))}
-      />
+      /> : null}
     </>
   );
 }

@@ -18,7 +18,8 @@ import { computeForRequirement, matchesForRequirement } from '@/modules/matching
 import { listingPath, siteUrl } from '@/modules/site/urls';
 import { publishActivity } from '@/modules/timeline/write';
 import { chipsSchema, chipsToRequirement, requirementLabel } from './chips';
-import { detectRevisit, WALKIN_CONSENT_TEXT, WALKIN_MARKETING_TEXT, WALKIN_NOTICE_VERSION, type RevisitInfo } from './service';
+import { consentTextFor } from './kiosk-i18n';
+import { detectRevisit, WALKIN_NOTICE_VERSION, type RevisitInfo } from './service';
 import { thankYouSender, type ThankYouListing } from './thank-you';
 
 export const walkInInputSchema = z.object({
@@ -35,6 +36,8 @@ export const walkInInputSchema = z.object({
   agentUserId: z.uuid().optional(),
   /** When the visitor submitted (the offline queue may send it later). */
   capturedAt: z.iso.datetime().optional(),
+  /** Language the visitor read the form and consent notice in. */
+  lang: z.enum(['en', 'hi', 'mr']).optional(),
 });
 export type WalkInInput = z.input<typeof walkInInputSchema>;
 export type WalkInParsed = z.output<typeof walkInInputSchema>;
@@ -164,8 +167,8 @@ export async function submitWalkIn(ctx: WalkInContext, raw: WalkInInput): Promis
     consentSource: `walk_in:${ctx.mode}`,
     consent: {
       purposes,
-      noticeVersion: WALKIN_NOTICE_VERSION,
-      text: input.marketing ? `${WALKIN_CONSENT_TEXT} ${WALKIN_MARKETING_TEXT}` : WALKIN_CONSENT_TEXT,
+      noticeVersion: input.lang && input.lang !== 'en' ? `${WALKIN_NOTICE_VERSION}-${input.lang}` : WALKIN_NOTICE_VERSION,
+      text: consentTextFor(input.lang ?? 'en', !!input.marketing),
     },
     ip: ctx.ip ?? undefined,
     userAgent: ctx.userAgent ?? undefined,

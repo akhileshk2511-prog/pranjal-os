@@ -8,7 +8,7 @@ import { inboundEvents, integrationAccounts, syncLogs } from '@/db/schema';
 import { metaAdapter, type MetaFormMapping } from '@/integrations/ads';
 import { action, ActionError, type ActionResult } from '@/lib/action';
 import { requireSession } from '@/lib/auth';
-import { configOf, ensureAccount, getAccount, liveMode, newSecret, type LeadAccountConfig } from './accounts';
+import { configOf, ensureAccount, getAccount, liveMode, newSecret, sealConfig, type LeadAccountConfig } from './accounts';
 import { processEvent, recordEvent } from './ingest';
 import { PROVIDER_BY_KEY, isProviderKey, type ProviderKey } from './providers';
 
@@ -34,7 +34,7 @@ export const connectProvider = action(
       const config: LeadAccountConfig = { secret: newSecret(), ...(provider === 'meta' ? { verifyToken: newSecret(), formMappings: {} } : {}) };
       [acc] = await tx
         .insert(integrationAccounts)
-        .values({ organisationId: session.orgId, domain: p.domain, provider, name: p.name, status: 'connected', isLive: live, config: config as Record<string, unknown>, connectedAt: new Date(), createdBy: session.userId })
+        .values({ organisationId: session.orgId, domain: p.domain, provider, name: p.name, status: 'connected', isLive: live, config: sealConfig(config), connectedAt: new Date(), createdBy: session.userId })
         .returning();
     } else {
       [acc] = await tx.update(integrationAccounts).set({ status: 'connected', isLive: live, error: null, connectedAt: new Date(), updatedBy: session.userId }).where(eq(integrationAccounts.id, acc.id)).returning();
@@ -63,7 +63,7 @@ export const rotateSecret = action(
     const acc = await ensureAccount(tx, session.orgId, provider);
     if (!acc) throw new ActionError('Connect the integration first');
     const config = { ...configOf(acc), secret: newSecret() };
-    await tx.update(integrationAccounts).set({ config: config as Record<string, unknown>, updatedBy: session.userId }).where(eq(integrationAccounts.id, acc.id));
+    await tx.update(integrationAccounts).set({ config: sealConfig(config), updatedBy: session.userId }).where(eq(integrationAccounts.id, acc.id));
     setAudit({ entityId: acc.id, summary: `Rotated the webhook secret for ${PROVIDER_BY_KEY[provider].name}` });
     return { id: acc.id };
   },
@@ -90,7 +90,7 @@ export const saveMetaMapping = action(
     if (!acc) throw new ActionError('Connect Meta Lead Ads first');
     const c = configOf(acc);
     const formMappings: Record<string, MetaFormMapping> = { ...(c.formMappings ?? {}), [input.formId]: input as MetaFormMapping };
-    await tx.update(integrationAccounts).set({ config: { ...c, formMappings } as Record<string, unknown>, updatedBy: session.userId }).where(eq(integrationAccounts.id, acc.id));
+    await tx.update(integrationAccounts).set({ config: sealConfig({ ...c, formMappings }), updatedBy: session.userId }).where(eq(integrationAccounts.id, acc.id));
     setAudit({ entityId: acc.id, summary: `Saved Meta form mapping for ${input.formName}` });
     return { formId: input.formId };
   },

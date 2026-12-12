@@ -7,11 +7,11 @@ import type { WalkInResult } from './submit';
 const g = globalThis as unknown as { __walkinLimits?: { device: RateLimiter; ip: RateLimiter; phone: RateLimiter; otp: RateLimiter; pair: RateLimiter } };
 /** Kiosk: 40 per device per 10 min. Door QR: 6 per IP and 3 per phone per 10 min. OTP: 4 per phone. Pairing: 10 per IP. */
 export const walkInLimits = (g.__walkinLimits ??= {
-  device: new RateLimiter({ limit: 40, windowMs: 10 * 60_000 }),
-  ip: new RateLimiter({ limit: 6, windowMs: 10 * 60_000 }),
-  phone: new RateLimiter({ limit: 3, windowMs: 10 * 60_000 }),
-  otp: new RateLimiter({ limit: 4, windowMs: 10 * 60_000 }),
-  pair: new RateLimiter({ limit: 10, windowMs: 10 * 60_000 }),
+  device: new RateLimiter({ name: 'walkin-device', limit: 40, windowMs: 10 * 60_000 }),
+  ip: new RateLimiter({ name: 'walkin-ip', limit: 6, windowMs: 10 * 60_000 }),
+  phone: new RateLimiter({ name: 'walkin-phone', limit: 3, windowMs: 10 * 60_000 }),
+  otp: new RateLimiter({ name: 'walkin-otp', limit: 4, windowMs: 10 * 60_000 }),
+  pair: new RateLimiter({ name: 'walkin-pair', limit: 10, windowMs: 10 * 60_000 }),
 });
 
 export function clientIp(req: Request): string {

@@ -64,13 +64,20 @@ import {
   type LeadRow,
   type LeadsPage,
 } from "../list-types";
-import { LEAD_ORDER_KEY, LeadPanel } from "../detail";
+import { LEAD_ORDER_KEY } from "../detail/nav";
 import { INTENT_LABEL, PURPOSE_LABEL, TEMP_LABEL } from "../schema";
-import { MergeDialog } from "./merge-dialog";
-import { NewLeadSheet } from "./new-lead-form";
 import { CallDock } from "@/modules/calls/components/call-button";
 import { launchCall } from "@/modules/calls/components/call-store";
 import dynamic from "next/dynamic";
+import { idlePrefetch } from "@/lib/pwa/idle";
+
+// Split out of the first load so the list paints first: the lead record panel, the new lead sheet and the merge
+// dialog load on demand and are warmed when the browser is idle, so the first click still opens instantly.
+const loadPanel = () => import("../detail/components/lead-panel");
+const loadSheet = () => import("./new-lead-form");
+const LeadPanel = dynamic(() => loadPanel().then((m) => m.LeadPanel));
+const NewLeadSheet = dynamic(() => loadSheet().then((m) => m.NewLeadSheet));
+const MergeDialog = dynamic(() => import("./merge-dialog").then((m) => m.MergeDialog));
 
 const WhatsAppComposer = dynamic(
   () => import("@/modules/messaging/components/whatsapp-composer").then((m) => m.WhatsAppComposer),
@@ -198,6 +205,10 @@ export function LeadsView({
 
   // ?new=1 from Cmd+K or quick add opens the sheet; closing strips it so a refresh does not reopen.
   const sheetOpen = newOpen || search.get("new") === "1";
+  // Mount the sheet from its first open on, so closing still animates.
+  const [sheetUsed, setSheetUsed] = React.useState(false);
+  if (sheetOpen && !sheetUsed) setSheetUsed(true);
+  React.useEffect(() => idlePrefetch(loadPanel, loadSheet), []);
   const setSheetOpen = (o: boolean) => {
     setNewOpen(o);
     if (!o && search.get("new") === "1") {
@@ -973,7 +984,7 @@ export function LeadsView({
         ) : null}
       </DetailPanel>
 
-      <NewLeadSheet
+      {sheetUsed ? <NewLeadSheet
         open={sheetOpen}
         onOpenChange={setSheetOpen}
         options={options}
@@ -983,7 +994,7 @@ export function LeadsView({
           void refreshHead();
           panel.open(r.leadId);
         }}
-      />
+      /> : null}
 
       {dialog ? (
         <BulkDialog

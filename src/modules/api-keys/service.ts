@@ -2,15 +2,9 @@
 // Lookup is by the unique prefix, then a constant-time hash compare.
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
-export const API_SCOPES = ['leads:write', 'leads:read', 'listings:read', 'campaigns:read'] as const;
-export type ApiScope = (typeof API_SCOPES)[number];
+import { API_SCOPES, SCOPE_LABEL, type ApiScope } from './scopes';
 
-export const SCOPE_LABEL: Record<ApiScope, string> = {
-  'leads:write': 'Create leads',
-  'leads:read': 'Read leads',
-  'listings:read': 'Read published listings',
-  'campaigns:read': 'Read campaigns',
-};
+export { API_SCOPES, SCOPE_LABEL, type ApiScope };
 
 const ALPHABET = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 

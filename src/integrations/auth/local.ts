@@ -14,6 +14,8 @@ const SESSION_DAYS = 30;
 const MAGIC_LINK_MINUTES = 15;
 const OTP_MINUTES = 10;
 const OTP_MAX_ATTEMPTS = 5;
+/** bcrypt hash of a random throwaway string; only used to equalise timing for unknown emails. */
+const TIMING_DUMMY_HASH = '$2b$10$apdOd0CuOia8/OCvmWNmn.L7BnRYsaF5MuFfu5odUagvipmTglsU6';
 const isProd = () => process.env.NODE_ENV === 'production';
 
 type UserRow = typeof users.$inferSelect;
@@ -94,7 +96,11 @@ export const localAuth: AuthAdapter = {
     const user = await findActiveUserBy(eq(sql`lower(${users.email})`, email.trim().toLowerCase()));
     const g = guard(user);
     // Same response for unknown user and wrong password.
-    if (!g.ok) return { ok: false, reason: g.reason === 'inactive' ? 'inactive' : 'invalid_credentials' };
+    if (!g.ok) {
+      // Spend the same bcrypt time as a real check, so response time does not reveal which emails exist.
+      await verifyPassword(password, TIMING_DUMMY_HASH);
+      return { ok: false, reason: g.reason === 'inactive' ? 'inactive' : 'invalid_credentials' };
+    }
     const [cred] = await ownerDb().select().from(userCredentials).where(eq(userCredentials.userId, g.value.id)).limit(1);
     if (!cred || !(await verifyPassword(password, cred.passwordHash))) return { ok: false, reason: 'invalid_credentials' };
     return { ok: true, value: await issueSession(g.value, meta) };

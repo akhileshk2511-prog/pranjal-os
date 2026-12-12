@@ -60,11 +60,12 @@ describe('inferRequirement', () => {
 });
 
 describe('RateLimiter', () => {
-  it('allows up to the limit within the window, then resets', () => {
-    const rl = new RateLimiter({ limit: 3, windowMs: 1000 });
-    expect([rl.take('a', 0), rl.take('a', 10), rl.take('a', 20), rl.take('a', 30)]).toEqual([true, true, true, false]);
-    expect(rl.take('b', 30)).toBe(true);
-    expect(rl.take('a', 1011)).toBe(true);
+  it('allows up to the limit within the window, then resets', async () => {
+    process.env.RATE_LIMIT_STORE = 'memory';
+    const rl = new RateLimiter({ name: 'test-capture', limit: 3, windowMs: 1000 });
+    expect([await rl.take('a', 0), await rl.take('a', 10), await rl.take('a', 20), await rl.take('a', 30)]).toEqual([true, true, true, false]);
+    expect(await rl.take('b', 30)).toBe(true);
+    expect(await rl.take('a', 1011)).toBe(true);
   });
 });
 

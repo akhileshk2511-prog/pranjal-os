@@ -1,5 +1,6 @@
 // POST /api/media/upload: multipart form with listingId, watermark ("1"/"0") and one or more files.
 // Normalises each photo now (EXIF stripped, 2400 px cap, blur placeholder) and queues media.process for variants.
+import { guardMutation, MB } from '@/lib/security/request-guard';
 import type { NextRequest } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { enqueue } from '@/lib/jobs';
@@ -11,6 +12,8 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { listings } from '@/db/schema';
 
 export async function POST(req: NextRequest): Promise<Response> {
+  const blocked = guardMutation(req, 60 * MB);
+  if (blocked) return blocked;
   const session = await getSession();
   if (!session) return Response.json({ error: 'Please sign in again' }, { status: 401 });
   if (!can(session, 'listings', 'edit')) return Response.json({ error: 'You cannot edit listings' }, { status: 403 });

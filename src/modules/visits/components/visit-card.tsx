@@ -158,7 +158,7 @@ export function VisitCard({ visit: initial }: { visit: VisitDTO }) {
       {(v.status === 'checked_in' || (open && v.started)) && !v.hasFeedback && (
         <section aria-labelledby="fb-h" className="rounded-lg bg-neutral-50 p-3">
           <h3 id="fb-h" className="mb-2 text-sm font-semibold">How did it go?</h3>
-          <FeedbackForm visit={v} onDone={() => { setV({ ...v, status: 'completed', hasFeedback: true }); router.refresh(); }} />
+          <FeedbackForm visit={v} onDone={(r) => { setV({ ...v, status: 'completed', hasFeedback: true }); if (!r.queued) router.refresh(); }} />
         </section>
       )}
 

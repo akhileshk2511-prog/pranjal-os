@@ -21,6 +21,7 @@ async function cleanup() {
   const contactIds = leadRows.map((r) => r.contact_id);
   for (const q of qs) {
     await sql`delete from qa_scorecards where call_id in (select id from calls where queue_id = ${q.id})`;
+    await sql`delete from transcripts where recording_id in (select r.id from call_recordings r join calls c on c.id = r.call_id where c.queue_id = ${q.id})`;
     await sql`delete from call_recordings where call_id in (select id from calls where queue_id = ${q.id})`;
     await sql`delete from calls where queue_id = ${q.id}`;
     await sql`delete from call_queue_items where queue_id = ${q.id}`;

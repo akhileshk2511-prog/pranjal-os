@@ -1,4 +1,5 @@
 // POST /api/realtime/presence { topic: "presence:board:{id}", action: "join" | "leave", connectionId }
+import { guardMutation } from '@/lib/security/request-guard';
 import { z } from 'zod';
 import { getSession } from '@/lib/auth';
 import { isTopic, presenceStore } from '@/integrations/realtime';
@@ -10,6 +11,8 @@ const Body = z.object({
 });
 
 export async function POST(req: Request): Promise<Response> {
+  const blocked = guardMutation(req, 16 * 1024);
+  if (blocked) return blocked;
   const session = await getSession();
   if (!session) return new Response('Unauthorised', { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));

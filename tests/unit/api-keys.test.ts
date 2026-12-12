@@ -53,22 +53,24 @@ describe('API key scopes', () => {
   });
 });
 
-describe('rate limit', () => {
-  it('allows up to the limit in the window, then tells the caller when to retry', () => {
-    resetRateLimits();
+describe('rate limit (memory store)', () => {
+  it('allows up to the limit in the window, then tells the caller when to retry', async () => {
+    process.env.RATE_LIMIT_STORE = 'memory';
+    await resetRateLimits();
     const t0 = 1_000_000;
-    for (let i = 0; i < 3; i++) expect(rateLimit('k1', 3, 60_000, t0 + i).ok).toBe(true);
-    const blocked = rateLimit('k1', 3, 60_000, t0 + 10);
+    for (let i = 0; i < 3; i++) expect((await rateLimit('k1', 3, 60_000, t0 + i)).ok).toBe(true);
+    const blocked = await rateLimit('k1', 3, 60_000, t0 + 10);
     expect(blocked).toMatchObject({ ok: false, remaining: 0 });
     expect(blocked.retryAfter).toBe(60);
-    expect(rateLimit('k2', 3, 60_000, t0 + 10).ok).toBe(true);
-    expect(rateLimit('k1', 3, 60_000, t0 + 60_001).ok).toBe(true);
+    expect((await rateLimit('k2', 3, 60_000, t0 + 10)).ok).toBe(true);
+    expect((await rateLimit('k1', 3, 60_000, t0 + 60_001)).ok).toBe(true);
   });
 
-  it('counts remaining', () => {
-    resetRateLimits();
-    expect(rateLimit('k', 5, 1000, 0).remaining).toBe(4);
-    expect(rateLimit('k', 5, 1000, 1).remaining).toBe(3);
+  it('counts remaining', async () => {
+    process.env.RATE_LIMIT_STORE = 'memory';
+    await resetRateLimits();
+    expect((await rateLimit('k', 5, 1000, 0)).remaining).toBe(4);
+    expect((await rateLimit('k', 5, 1000, 1)).remaining).toBe(3);
   });
 });
 

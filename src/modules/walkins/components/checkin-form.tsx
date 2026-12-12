@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { BHK_CHIPS, BUDGET_CHIPS, INTENT_CHIPS, bhkApplies, budgetKindFor, type BhkChip, type BudgetChip, type IntentChip } from '../chips';
 import type { PublicWalkInResult } from '../http';
 import { enqueue, flush, isNetworkError, pending, queueAvailable } from '../offline-queue';
-import { WALKIN_CONSENT_TEXT, WALKIN_MARKETING_TEXT } from '../service';
+import { chipLabel, fill, KIOSK_COPY, KIOSK_LANGS, type KioskLang } from '../kiosk-i18n';
 import { Chip, ChipGroup, clientUuid } from './chip';
 
 export interface CheckInFormProps {
@@ -49,6 +49,8 @@ export function CheckInForm({ mode, endpoint, otpEndpoint, areas, orgName, branc
   const [phase, setPhase] = React.useState<Phase>({ kind: 'form' });
   const [waiting, setWaiting] = React.useState(0);
   const [online, setOnline] = React.useState(true);
+  const [lang, setLang] = React.useState<KioskLang>('en');
+  const t = KIOSK_COPY[lang];
 
   const dirty = !!(name || phone || intent || consent);
 
@@ -67,6 +69,7 @@ export function CheckInForm({ mode, endpoint, otpEndpoint, areas, orgName, branc
     setErrors({});
     setFormError(null);
     setPhase({ kind: 'form' });
+    setLang('en');
   }, []);
 
   // ---- idle reset (kiosk): any touch or key restarts the clock
@@ -128,7 +131,7 @@ export function CheckInForm({ mode, endpoint, otpEndpoint, areas, orgName, branc
     const res = await fetch(otpEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone }) });
     const j = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; devCode?: string };
     if (!res.ok || !j.ok) {
-      setErrors({ phone: j.error ?? 'Could not send the code' });
+      setErrors({ phone: j.error ?? t.errSendCode });
       return;
     }
     setOtpSent({ devCode: j.devCode });
@@ -137,14 +140,14 @@ export function CheckInForm({ mode, endpoint, otpEndpoint, areas, orgName, branc
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs: Record<string, string> = {};
-    if (name.trim().length < 2) errs.name = 'Please enter your name';
-    if (!/^[6-9]\d{9}$/.test(phone.replace(/\D/g, '').slice(-10)) || phone.replace(/\D/g, '').length < 10) errs.phone = 'Please enter a 10 digit mobile number';
-    if (!intent) errs.intent = 'Please pick what you are looking for';
-    if (!consent) errs.consent = 'Please agree so we can help you';
-    if (otpEndpoint && !/^\d{6}$/.test(otp)) errs.otp = otpSent ? 'Enter the 6 digit code' : 'Tap Send code first';
+    if (name.trim().length < 2) errs.name = t.errName;
+    if (!/^[6-9]\d{9}$/.test(phone.replace(/\D/g, '').slice(-10)) || phone.replace(/\D/g, '').length < 10) errs.phone = t.errPhone;
+    if (!intent) errs.intent = t.errIntent;
+    if (!consent) errs.consent = t.errConsent;
+    if (otpEndpoint && !/^\d{6}$/.test(otp)) errs.otp = otpSent ? t.errCode : t.errCodeFirst;
     setErrors(errs);
     if (Object.keys(errs).length) {
-      setFormError('Please check the highlighted fields.');
+      setFormError(t.errFields);
       return;
     }
     setFormError(null);
@@ -156,6 +159,7 @@ export function CheckInForm({ mode, endpoint, otpEndpoint, areas, orgName, branc
       chips: { intent, bhk, budget: budget ?? undefined, areas: picked },
       consent: true,
       marketing,
+      lang,
       capturedAt: new Date().toISOString(),
       ...(otpEndpoint ? { otp } : {}),
     };
@@ -181,14 +185,14 @@ export function CheckInForm({ mode, endpoint, otpEndpoint, areas, orgName, branc
         return;
       }
       setErrors(j.fieldErrors ?? {});
-      setFormError(j.error ?? 'Could not check you in. Please ask at the desk.');
+      setFormError(j.error ?? t.errCheckIn);
     } catch (err) {
       if (kiosk && isNetworkError(err) && queueAvailable()) {
         await enqueue({ clientId, endpoint, body });
         setWaiting((n) => n + 1);
         setPhase({ kind: 'queued', firstName });
       } else {
-        setFormError('No connection. Please ask at the desk.');
+        setFormError(t.errOffline);
       }
     } finally {
       setBusy(false);
@@ -202,46 +206,62 @@ export function CheckInForm({ mode, endpoint, otpEndpoint, areas, orgName, branc
     <header className="flex items-center justify-between gap-3">
       <div>
         <p className="text-ui-sm font-medium uppercase tracking-wide text-brand-700 dark:text-brand-300">{branchName ?? orgName}</p>
-        <h1 className={cn('font-display font-bold text-fg', big ? 'text-display' : 'text-h1')}>Welcome to {orgName}</h1>
+        <h1 className={cn('font-display font-bold text-fg', big ? 'text-display' : 'text-h1')}>{fill(t.welcome, { org: orgName })}</h1>
       </div>
+      <div className="flex items-center gap-2">
+        <div role="group" aria-label={t.language} className="flex rounded-full border border-border p-0.5" data-testid="kiosk-lang">
+          {KIOSK_LANGS.map((l) => (
+            <button
+              key={l.id}
+              type="button"
+              lang={l.id}
+              aria-pressed={lang === l.id}
+              onClick={() => setLang(l.id)}
+              className={cn('min-h-11 rounded-full px-3 text-ui font-medium', lang === l.id ? 'bg-brand-600 text-white' : 'text-fg-muted')}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
       {kiosk ? (
         <div className="flex items-center gap-2">
           {!online || waiting > 0 ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-warning/15 px-3 py-1 text-ui-sm text-warning-text" data-testid="kiosk-queue">
-              <CloudOff className="size-4" aria-hidden /> {waiting > 0 ? `${waiting} waiting to send` : 'Offline'}
+              <CloudOff className="size-4" aria-hidden /> {waiting > 0 ? fill(t.waiting, { n: waiting }) : t.offline}
             </span>
           ) : null}
-          <Button variant="ghost" size="icon" aria-label="Full screen" onClick={() => void document.documentElement.requestFullscreen?.().catch(() => {})}>
+          <Button variant="ghost" size="icon" aria-label={t.fullScreen} onClick={() => void document.documentElement.requestFullscreen?.().catch(() => {})}>
             <Maximize aria-hidden />
           </Button>
         </div>
       ) : null}
+      </div>
     </header>
   );
 
   if (phase.kind !== 'form') {
     const done = phase.kind === 'done' ? phase.result : null;
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-8" data-testid="checkin-done">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-8" data-testid="checkin-done" lang={lang}>
         {header}
         <div className="flex flex-col items-start gap-4 rounded-lg border border-border bg-surface p-6 shadow-xs">
           <CheckCircle2 className="size-12 text-success" aria-hidden />
-          <h2 className={cn('font-display font-bold text-fg', big ? 'text-h1' : 'text-h2')}>Thank you, {phase.firstName}.</h2>
+          <h2 className={cn('font-display font-bold text-fg', big ? 'text-h1' : 'text-h2')}>{fill(t.thanks, { name: phase.firstName })}</h2>
           {done ? (
             <p className="text-body-lg text-fg" data-testid="checkin-agent">
-              {done.agentName ? `${done.agentName} will meet you in a moment.` : 'Someone from our team will meet you in a moment.'}
-              {done.returning ? ' Good to see you again.' : ''}
+              {done.agentName ? fill(t.agentMeets, { agent: done.agentName }) : t.teamMeets}
+              {done.returning ? t.again : ''}
             </p>
           ) : (
             <p className="text-body-lg text-fg" data-testid="checkin-queued">
-              You are checked in. Please take a seat; the connection is slow, so your details will reach the team in a moment.
+              {t.queued}
             </p>
           )}
           {done && done.matches.length ? (
             <div className="w-full">
               <p className="mb-2 flex items-center gap-2 text-body font-medium text-fg">
                 <MessageCircle className="size-5 text-success" aria-hidden />
-                {done.whatsappSent ? 'We sent these to your WhatsApp:' : 'Homes that fit what you told us:'}
+                {done.whatsappSent ? t.sentWa : t.fits}
               </p>
               <ol className="flex flex-col gap-2" data-testid="checkin-matches">
                 {done.matches.map((m) => (
@@ -257,7 +277,7 @@ export function CheckInForm({ mode, endpoint, otpEndpoint, areas, orgName, branc
           ) : null}
           {kiosk ? (
             <Button size="lg" className="mt-2 min-h-14 px-8 text-body-lg" onClick={reset} data-testid="checkin-next">
-              <RotateCcw aria-hidden /> Next visitor
+              <RotateCcw aria-hidden /> {t.next}
             </Button>
           ) : null}
         </div>
@@ -266,13 +286,13 @@ export function CheckInForm({ mode, endpoint, otpEndpoint, areas, orgName, branc
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-8" data-testid="checkin-form">
+    <form onSubmit={submit} noValidate lang={lang} className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-8" data-testid="checkin-form">
       {header}
-      <p className="text-body-lg text-fg-muted">Tell us a little about what you need. It takes about 20 seconds.</p>
+      <p className="text-body-lg text-fg-muted">{t.intro}</p>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5">
-          <span className="text-ui font-semibold text-fg-muted">Your name</span>
+          <span className="text-ui font-semibold text-fg-muted">{t.name}</span>
           <input
             name="name"
             autoComplete="name"
@@ -284,7 +304,7 @@ export function CheckInForm({ mode, endpoint, otpEndpoint, areas, orgName, branc
           {errors.name ? <span className="text-ui-sm text-danger-text">{errors.name}</span> : null}
         </label>
         <label className="flex flex-col gap-1.5">
-          <span className="text-ui font-semibold text-fg-muted">Mobile number</span>
+          <span className="text-ui font-semibold text-fg-muted">{t.phone}</span>
           <input
             name="phone"
             type="tel"
@@ -302,48 +322,48 @@ export function CheckInForm({ mode, endpoint, otpEndpoint, areas, orgName, branc
       {otpEndpoint ? (
         <div className="flex flex-wrap items-end gap-3">
           <Button type="button" variant="secondary" size="lg" onClick={() => void sendOtp()}>
-            {otpSent ? 'Send again' : 'Send code'}
+            {otpSent ? t.sendAgain : t.sendCode}
           </Button>
           <label className="flex flex-col gap-1.5">
-            <span className="text-ui font-semibold text-fg-muted">6 digit code</span>
+            <span className="text-ui font-semibold text-fg-muted">{t.code}</span>
             <input name="otp" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} className={cn(inputCls, 'h-12 w-40 text-body')} />
           </label>
-          {otpSent?.devCode ? <span className="text-ui-sm text-fg-muted" data-testid="otp-dev-code">Test code: {otpSent.devCode}</span> : null}
+          {otpSent?.devCode ? <span className="text-ui-sm text-fg-muted" data-testid="otp-dev-code">{fill(t.testCode, { code: otpSent.devCode })}</span> : null}
           {errors.otp ? <span className="w-full text-ui-sm text-danger-text">{errors.otp}</span> : null}
         </div>
       ) : null}
 
-      <ChipGroup id="ci-intent" label="I am here to">
+      <ChipGroup id="ci-intent" label={t.hereTo}>
         {INTENT_CHIPS.map((c) => (
           <Chip key={c.id} size={big ? 'xl' : 'md'} pressed={intent === c.id} onToggle={() => pickIntent(c.id)} testId={`chip-intent-${c.id}`}>
-            {c.label}
+            {chipLabel(lang, c.id, c.label)}
           </Chip>
         ))}
       </ChipGroup>
       {errors.intent ? <span className="-mt-4 text-ui-sm text-danger-text">{errors.intent}</span> : null}
 
       {intent && bhkApplies(intent) ? (
-        <ChipGroup id="ci-bhk" label="Size">
+        <ChipGroup id="ci-bhk" label={t.size}>
           {BHK_CHIPS.map((c) => (
             <Chip key={c.id} size={big ? 'xl' : 'md'} pressed={bhk.includes(c.id)} onToggle={() => setBhk((b) => toggle(b, c.id))} testId={`chip-bhk-${c.id}`}>
-              {c.label}
+              {chipLabel(lang, c.id, c.label)}
             </Chip>
           ))}
         </ChipGroup>
       ) : null}
 
       {budgetKind ? (
-        <ChipGroup id="ci-budget" label={budgetKind === 'rent' ? 'Monthly rent' : 'Budget'}>
+        <ChipGroup id="ci-budget" label={budgetKind === 'rent' ? t.rent : t.budget}>
           {BUDGET_CHIPS[budgetKind].map((c) => (
             <Chip key={c.id} size={big ? 'xl' : 'md'} pressed={budget === c.id} onToggle={() => setBudget((b) => (b === c.id ? null : c.id))} testId={`chip-budget-${c.id}`}>
-              {c.label}
+              {chipLabel(lang, c.id, c.label)}
             </Chip>
           ))}
         </ChipGroup>
       ) : null}
 
       {intent ? (
-        <ChipGroup id="ci-areas" label="Areas you like">
+        <ChipGroup id="ci-areas" label={t.areas}>
           {areas.map((a) => (
             <Chip key={a.id} size={big ? 'xl' : 'md'} pressed={picked.includes(a.id)} onToggle={() => setPicked((p) => (p.includes(a.id) ? p.filter((x) => x !== a.id) : p.length >= 6 ? p : [...p, a.id]))} testId={`chip-area-${a.name}`}>
               {a.name}
@@ -355,12 +375,12 @@ export function CheckInForm({ mode, endpoint, otpEndpoint, areas, orgName, branc
       <div className="flex flex-col gap-3 rounded-md bg-neutral-50 p-4 dark:bg-surface-raised">
         <label className="flex items-start gap-3 text-body text-fg">
           <input type="checkbox" name="consent" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 size-6 shrink-0 accent-brand-600" aria-invalid={!!errors.consent} />
-          <span>{WALKIN_CONSENT_TEXT}</span>
+          <span>{t.consent}</span>
         </label>
         {errors.consent ? <span className="text-ui-sm text-danger-text">{errors.consent}</span> : null}
         <label className="flex items-start gap-3 text-body text-fg-muted">
           <input type="checkbox" name="marketing" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} className="mt-1 size-6 shrink-0 accent-brand-600" />
-          <span>{WALKIN_MARKETING_TEXT}</span>
+          <span>{t.marketing}</span>
         </label>
       </div>
 
@@ -373,7 +393,7 @@ export function CheckInForm({ mode, endpoint, otpEndpoint, areas, orgName, branc
       {!kiosk ? <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" /> : null}
 
       <Button type="submit" size="lg" disabled={busy} className={cn('w-full', big ? 'min-h-16 text-h3' : 'min-h-12 text-body-lg')} data-testid="checkin-submit">
-        {busy ? 'Checking you in' : 'Check in'}
+        {busy ? t.checkingIn : t.checkIn}
       </Button>
     </form>
   );

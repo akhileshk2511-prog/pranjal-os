@@ -1,17 +1,16 @@
 'use server';
 // Inbox server actions. Every write checks the conversation is visible to the caller, then publishes to
 // `org:{orgId}:inbox` (and the lead timeline) after the transaction commits.
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { after } from 'next/server';
 import { z } from 'zod';
-import { cannedReplies, contacts, conversations, messages } from '@/db/schema';
+import { cannedReplies, contacts, conversations } from '@/db/schema';
 import { simulateInboundWhatsApp } from '@/integrations/whatsapp';
 import { storage } from '@/integrations/storage';
 import { action, ActionError, type ActionResult } from '@/lib/action';
 import { requireSession } from '@/lib/auth';
 import { can, scopeFor } from '@/lib/rbac';
 import { resolveLead } from '@/modules/leads/detail/access';
-import { draftReply } from './ai-draft';
 import { receiveInstagramDm } from './instagram';
 import { renderTemplate, templateValues, type TemplateVariable } from './render';
 import {
@@ -218,14 +217,10 @@ export const aiDraft = action(
   { module: 'inbox', perm: 'create', input: z.object({ id: z.uuid() }) },
   async ({ tx, session, input }): Promise<{ text: string }> => {
     await guardConversation(tx, session, input.id);
-    const [last] = await tx
-      .select({ body: messages.body })
-      .from(messages)
-      .where(and(eq(messages.conversationId, input.id), eq(messages.direction, 'inbound'), isNull(messages.deletedAt)))
-      .orderBy(desc(messages.createdAt))
-      .limit(1);
     const ctx = await renderContext(tx, session, input.id);
-    return { text: draftReply(last?.body ?? null, { contactFirstName: ctx['contact.firstName'], agentFirstName: ctx['agent.firstName'] }) };
+    const { generateReplyDraft } = await import('@/modules/ai/replies/service');
+    const r = await generateReplyDraft(tx, { orgId: session.orgId, userId: session.userId, conversationId: input.id, contactFirstName: ctx['contact.firstName'] ?? null, agentFirstName: ctx['agent.firstName'] ?? null });
+    return { text: r.draft.text };
   },
 );
 

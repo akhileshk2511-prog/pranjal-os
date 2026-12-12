@@ -25,6 +25,8 @@ export const PALETTE_ACTIONS: PaletteAction[] = [
   { id: 'new-automation', label: 'New automation', keywords: ['workflow', 'drip', 'follow-up'], href: '/app/automations', perm: { module: 'automation', action: 'create' } },
   { id: 'new-segment', label: 'New segment', keywords: ['smart list', 'audience'], href: '/app/segments/new', perm: { module: 'segments', action: 'create' } },
   { id: 'add-walk-in', label: 'Add walk-in', keywords: ['visitor', 'front desk'], href: '/app/walk-ins?new=1', perm: { module: 'walk_ins', action: 'create' } },
+  { id: 'ask', label: 'Ask in plain words', keywords: ['ai', 'search', 'find', 'report', 'how many'], href: '/app/ask', perm: { module: 'leads', action: 'view' } },
+  { id: 'data-quality', label: 'Data quality', keywords: ['duplicates', 'missing', 'clean up', 'fix'], href: '/app/data-quality', perm: { module: 'leads', action: 'view' } },
   { id: 'shortcuts', label: 'Keyboard shortcuts', keywords: ['help', 'keys'], keys: ['?'], href: '/app/help/shortcuts' },
 ];
 

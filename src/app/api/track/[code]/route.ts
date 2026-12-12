@@ -11,7 +11,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<'/api/track/[code
   const { code } = await ctx.params;
   if (!CODE_RE.test(code)) return NO_CONTENT();
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? req.headers.get('x-real-ip') ?? null;
-  if (!rateLimit(`track:${ip ?? 'anon'}:${code}`, 120, 60_000).ok) return NO_CONTENT();
+  if (!(await rateLimit(`track:${ip ?? 'anon'}:${code}`, 120, 60_000)).ok) return NO_CONTENT();
   let raw: unknown;
   try {
     raw = JSON.parse(await req.text());

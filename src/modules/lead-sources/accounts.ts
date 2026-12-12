@@ -7,6 +7,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Tx } from '@/db/client';
 import { integrationAccounts } from '@/db/schema';
 import type { MetaFormMapping } from '@/integrations/ads';
+import { openFields, sealFields } from '@/lib/security/crypto';
 import { PROVIDER_BY_KEY, type ProviderKey } from './providers';
 
 export type AccountRow = typeof integrationAccounts.$inferSelect;
@@ -28,8 +29,16 @@ export interface LeadAccountConfig {
 
 export const liveMode = (): boolean => process.env.LIVE_MODE === 'true';
 
+/** Config fields that hold secrets; they are stored sealed (AES-256-GCM) and opened on read. */
+export const SECRET_FIELDS = ['secret', 'verifyToken'] as const;
+
 export function configOf(a: Pick<AccountRow, 'config'> | null | undefined): LeadAccountConfig {
-  return (a?.config ?? {}) as LeadAccountConfig;
+  return openFields((a?.config ?? {}) as Record<string, unknown>, SECRET_FIELDS) as LeadAccountConfig;
+}
+
+/** Seals secret fields before the config is written. Always pass configs through this on insert or update. */
+export function sealConfig(c: LeadAccountConfig): Record<string, unknown> {
+  return sealFields(c as Record<string, unknown>, SECRET_FIELDS);
 }
 
 export function newSecret(): string {
@@ -60,7 +69,7 @@ export async function ensureAccount(tx: Tx, orgId: string, provider: ProviderKey
   const config: LeadAccountConfig = { secret: newSecret(), ...(provider === 'meta' ? { verifyToken: newSecret(), formMappings: {} } : {}) };
   const [row] = await tx
     .insert(integrationAccounts)
-    .values({ organisationId: orgId, domain: p.domain, provider, name: p.name, status: 'connected', isLive: false, config: config as Record<string, unknown>, connectedAt: new Date() })
+    .values({ organisationId: orgId, domain: p.domain, provider, name: p.name, status: 'connected', isLive: false, config: sealConfig(config), connectedAt: new Date() })
     .returning();
   return row ?? null;
 }

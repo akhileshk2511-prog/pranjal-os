@@ -71,6 +71,16 @@ export const LEGAL_DOCS: LegalDoc[] = [
     ],
   },
   {
+    slug: 'grievance',
+    title: 'Grievance officer and data requests',
+    description: 'How to ask Pranjal Properties for your data, a correction or erasure, or raise a grievance.',
+    sections: [
+      { heading: 'Grievance officer', paragraphs: [GRIEVANCE, 'Office address: [to confirm].'] },
+      { heading: 'What you can ask for', bullets: ['A summary of the personal data we hold about you.', 'Correction, completion or update of your data.', 'Erasure of your data, where no law requires us to keep it (for example tax and accounting records).', 'Withdrawal of consent for marketing messages or calls.'], paragraphs: ['Write to the grievance officer from the mobile number or email you gave us, so we can confirm it is you.'] },
+      { heading: 'If you are not satisfied', paragraphs: ['You can complain to the Data Protection Board of India.'] },
+    ],
+  },
+  {
     slug: 'cookies',
     title: 'Cookie policy',
     description: 'Which cookies the Pranjal Properties website uses and how to control them.',

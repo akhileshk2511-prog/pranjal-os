@@ -47,6 +47,7 @@ const GROUPS: { id: string; label: string; entries: Entry[] }[] = [
       { href: '/app/settings/pipelines', label: 'Pipelines and stages', description: 'Stages per deal type, required fields, lost reasons', module: 'settings', milestone: 'M4' },
       { href: '/app/settings/routing', label: 'Lead routing', description: 'Who gets which lead, SLA timers and escalation', module: 'routing', milestone: 'M4' },
       { href: '/app/settings/kiosk', label: 'Walk-in kiosk', description: 'Pair the front desk tablet, print the door QR code', module: 'walk_ins', milestone: 'M8' },
+      { href: '/app/settings/privacy', label: 'Privacy and consent', description: 'Data requests under the DPDP Act, consent records, retention', module: 'contacts', milestone: 'M16' },
       { href: '/app/settings/dispositions', label: 'Call outcomes', description: 'Dispositions, hotkeys and retry timing for calls', module: 'calls', milestone: 'M6' },
       { href: '/app/settings/templates', label: 'Message templates', description: 'WhatsApp, SMS (DLT) and email templates with approval status', module: 'templates', milestone: 'M7' },
       { href: '/app/settings/integrations', label: 'Integrations', description: 'Portals, Meta, Google, telephony, WhatsApp', module: 'integrations', milestone: 'M5' },

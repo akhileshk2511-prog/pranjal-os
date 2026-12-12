@@ -13,7 +13,7 @@ import { CheckList, Field, NativeSelect, type FieldErrors } from '@/modules/admi
 import { BackToSettings, ReadOnlyNote, SettingsBody } from '@/modules/admin/components/settings-ui';
 import { createApiKey, revokeApiKey } from '@/modules/api-keys/actions';
 import type { ApiKeyRow } from '@/modules/api-keys/queries';
-import { API_SCOPES, SCOPE_LABEL, type ApiScope } from '@/modules/api-keys/service';
+import { API_SCOPES, SCOPE_LABEL, type ApiScope } from '@/modules/api-keys/scopes';
 import { formatDate, formatRelative } from '@/lib/format';
 
 const SCOPE_OPTIONS = API_SCOPES.map((s) => ({ id: s, name: SCOPE_LABEL[s] }));

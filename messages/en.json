@@ -89,7 +89,7 @@
     "broadcasts": "Broadcasts",
     "segments": "Segments",
     "templates": "Templates",
-    "ads": "Ad performance",
+    "ads": "ROI and ad spend",
     "reviews": "Reviews",
     "cmsPages": "Pages",
     "cmsPosts": "Blog and guides",
@@ -107,7 +107,11 @@
     "settings": "Settings",
     "integrations": "Integrations",
     "playground": "Playground",
-    "help": "Help"
+    "help": "Help",
+    "callQueues": "Calling lists",
+    "inspections": "Inspections",
+    "emailCampaigns": "Email campaigns",
+    "ask": "Ask"
   },
   "quickAdd": {
     "lead": "New lead",
@@ -157,5 +161,12 @@
     "vitals": "Web Vitals",
     "server": "Server timings",
     "realtime": "Realtime lag"
+  },
+  "pwa": {
+    "install": "Install app",
+    "offlineSaved": "Saved on this phone. It will send when you are back online",
+    "synced": "{n} saved items sent",
+    "pending": "{n} waiting to send",
+    "offlineBanner": "You are offline. Visit check-ins and feedback are saved on this phone"
   }
 }

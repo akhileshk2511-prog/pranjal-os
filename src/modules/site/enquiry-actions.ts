@@ -75,7 +75,7 @@ export async function submitEnquiry(_prev: EnquiryState, fd: FormData): Promise<
 
   const meta = await requestMeta();
   const phoneKey = f.phone.replace(/\D/g, '').slice(-10);
-  if (!enquiryLimits.ip.take(meta.ip ?? 'unknown') || !enquiryLimits.phone.take(phoneKey)) {
+  if (!(await enquiryLimits.ip.take(meta.ip ?? 'unknown')) || !(await enquiryLimits.phone.take(phoneKey))) {
     return { status: 'error', message: 'Too many requests from this device. Please call or WhatsApp us instead.', values };
   }
 

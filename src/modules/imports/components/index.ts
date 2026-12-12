@@ -1,1 +1,2 @@
-export { ImportDialog, type ImportDialogProps } from './import-dialog';
+export { ImportDialog } from './lazy';
+export type { ImportDialogProps } from './import-dialog';

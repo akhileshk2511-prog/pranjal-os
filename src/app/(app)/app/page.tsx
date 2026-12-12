@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { requireSession } from '@/lib/auth';
 import { formatDate } from '@/lib/format';
 import { MyDayWidget, tasksDueValue } from '@/modules/tasks/components/my-day-widget';
+import { BriefingCard } from '@/modules/ai/briefing/components/briefing-card';
 
 export const metadata: Metadata = { title: 'My day' };
 
@@ -69,6 +70,9 @@ export default function MyDayPage() {
         </Suspense>
       </section>
       <div className="grid gap-4 px-4 py-6 md:grid-cols-3 md:px-6">
+        <Suspense fallback={<Skeleton className="h-32 w-full md:col-span-3" />}>
+          <BriefingCard />
+        </Suspense>
         <div className="md:col-span-2">
           <Suspense fallback={<Skeleton className="h-64 w-full" />}>
             <MyDayWidget />

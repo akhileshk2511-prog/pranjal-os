@@ -14,7 +14,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<'/api/kiosk/q/[br
   const body = (await req.json().catch(() => ({}))) as { phone?: unknown };
   const phone = typeof body.phone === 'string' ? body.phone : '';
   if (!isIndianMobile(phone)) return json(422, { ok: false, error: 'Please enter a 10 digit mobile number', fieldErrors: { phone: 'Invalid number' } });
-  if (!walkInLimits.ip.take(`otp:${clientIp(req)}`) || !walkInLimits.otp.take(phoneKey(phone)!)) return json(429, { ok: false, error: 'Too many codes. Please wait a few minutes.' });
+  if (!(await walkInLimits.ip.take(`otp:${clientIp(req)}`)) || !(await walkInLimits.otp.take(phoneKey(phone)!))) return json(429, { ok: false, error: 'Too many codes. Please wait a few minutes.' });
   const r = await requestVisitorOtp(orgId, phone);
   return json(200, { ok: r.ok, devCode: r.devCode });
 }

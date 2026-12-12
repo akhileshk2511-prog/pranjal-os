@@ -58,7 +58,9 @@ export async function processTelephonyEvent(event: TelephonyEvent): Promise<Proc
 
   const after: (() => Promise<void>)[] = [];
   const res = await withOrg({ orgId: orgId!, userId: null }, async (tx) => {
-    const [call] = await tx.select().from(calls).where(eq(calls.id, callId!)).limit(1);
+    // Lock the row: provider events for one call can be processed at the same time, and the last commit must not
+    // move a finished call back to an earlier status.
+    const [call] = await tx.select().from(calls).where(eq(calls.id, callId!)).limit(1).for('update');
     if (!call) return { callId, status: null, applied: false } satisfies ProcessResult;
     if (event.type === 'recording.ready') {
       const applied = await storeRecording(tx, call, event, after);
@@ -233,6 +235,7 @@ async function storeRecording(tx: Tx, call: CallRow, event: TelephonyEvent, afte
     if (item) after.push(() => publishActivity(call.organisationId, item));
   }
   after.push(() => broadcast({ ...call }, true));
+  after.push(async () => void (await (await import('@/lib/jobs')).enqueue('call.post', { orgId: call.organisationId, callId: call.id }, { startAfter: 2 }))); // M15: transcript pipeline
   return true;
 }
 

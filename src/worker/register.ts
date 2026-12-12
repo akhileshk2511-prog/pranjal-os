@@ -32,6 +32,7 @@ export async function registerHandlers(boss: PgBoss): Promise<QueueName[]> {
   await boss.work('lead.sla', { pollingIntervalSeconds: 2, batchSize: 5 }, leadSla);
   await boss.work('lead.route', fast, leadRoute);
   await boss.work('lead.ingest', { pollingIntervalSeconds: 2, batchSize: 5 }, leadIngest);
+  await boss.work<import('@/lib/jobs/queues').QueuePayloads['call.post']>('call.post', { pollingIntervalSeconds: 2, batchSize: 5 }, async (jobs) => (await import('@/modules/ai/transcripts/jobs')).callPost(jobs)); // M15 lane A: transcript, summary, QA
   await boss.work('reminder.tick', fast, async () => {
     await reminderTick();
     await visitReminderTick(); // M8: visit reminders and missed-visit alerts
@@ -41,6 +42,7 @@ export async function registerHandlers(boss: PgBoss): Promise<QueueName[]> {
     await (await import('@/modules/cms/blog/jobs')).publishDuePosts(); // M12 lane D: scheduled blog posts and guides
     await (await import('@/modules/rollups')).rollupsTick(); // M14 lane C: dashboard rollups, refreshed when over a minute old
     await (await import('@/modules/reports/jobs')).reportScheduleTick(); // M14 lane D: queue due scheduled reports
+    await (await import('@/modules/privacy/jobs')).securityTick(); // M16-D: drop expired rate limit windows
   });
   await boss.work<import('@/lib/jobs/queues').QueuePayloads['report.scheduled']>('report.scheduled', fast, async (jobs) => {
     const { runSchedule } = await import('@/modules/reports/jobs'); // M14 lane D: run as each recipient, send by email and WhatsApp
@@ -53,6 +55,8 @@ export async function registerHandlers(boss: PgBoss): Promise<QueueName[]> {
     await digestDaily();
     await (await import('@/modules/bookings/jobs')).financeDaily(); // M10 lane D: raise due demands, overdue interest
     await (await import('@/modules/portal/owner/weekly')).ownerWeeklyTick(); // M13 lane A: Monday owner listing report on WhatsApp
+    await (await import('@/modules/ai/briefing/service')).briefingDaily(); // M15 lane B: morning briefing per person, in-app and WhatsApp (mock)
+    await (await import('@/modules/privacy/jobs')).retentionDaily(); // M16-D: DPDP retention, old sessions and codes
   });
   await boss.work('telephony.event', { pollingIntervalSeconds: 1, batchSize: 20, localConcurrency: 2, burstWhenBatchFull: true }, telephonyEvent);
   await boss.work('call.insta', fast, callInsta);

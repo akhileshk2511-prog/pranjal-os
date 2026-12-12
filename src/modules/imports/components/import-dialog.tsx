@@ -21,6 +21,8 @@ export interface ImportDialogProps {
   trigger?: React.ReactNode;
   /** Called after a real (not dry run) import finishes, e.g. to refresh a table. */
   onDone?: (p: ImportProgress) => void;
+  /** Open straight away (used by the lazy wrapper after the first click). */
+  defaultOpen?: boolean;
 }
 
 type Step = 'upload' | 'map' | 'run';
@@ -37,9 +39,9 @@ function download(name: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function ImportDialog({ entity, trigger, onDone }: ImportDialogProps) {
+export function ImportDialog({ entity, trigger, onDone, defaultOpen = false }: ImportDialogProps) {
   const spec = IMPORT_SPECS[entity] as unknown as ImportSpec<unknown>;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [step, setStep] = useState<Step>('upload');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

@@ -10,7 +10,9 @@ const name = `E2E campaign ${stamp}`;
 const code = `e2e-campaign-${stamp}`;
 // The "partner site" is this server reached as 127.0.0.1: a different origin from localhost but still loopback,
 // so Chrome's local network access rules do not block the cross-origin script and fetch.
-const partnerOrigin = new URL(process.env.E2E_BASE_URL ?? 'http://localhost:3000').origin.replace('localhost', '127.0.0.1');
+// A stand-in partner site on its own port, served by the test itself (see the embed test).
+const PARTNER_PORT = 3999;
+const partnerOrigin = `http://127.0.0.1:${PARTNER_PORT}`;
 let campaignUrl = '';
 let formKey = '';
 let apiKey = '';
@@ -117,11 +119,17 @@ test('POST /api/v1/leads with utm_campaign lands a lead attributed to the campai
 
 test('embed snippet on a partner page submits a lead', async ({ page, baseURL }) => {
   expect(formKey).not.toBe('');
-  await page.goto(`${partnerOrigin}/embed/form.js`);
-  await page.setContent(
-    `<!doctype html><html><body><h1>Partner blog</h1><div id="pranjal-form"></div>
-     <script src="${baseURL}/embed/form.js" data-form-key="${formKey}" data-target="#pranjal-form"></script></body></html>`,
-  );
+  // Serve the partner page ourselves so it carries the partner's headers, not this app's CSP.
+  const html = `<!doctype html><html><body><h1>Partner blog</h1><div id="pranjal-form"></div>
+     <script src="${baseURL}/embed/form.js" data-form-key="${formKey}" data-target="#pranjal-form"></script></body></html>`;
+  const { createServer } = await import('node:http');
+  const partner = createServer((_req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html' });
+    res.end(html);
+  });
+  await new Promise<void>((resolve) => partner.listen(PARTNER_PORT, '127.0.0.1', resolve));
+  page.on('close', () => partner.close());
+  await page.goto(`${partnerOrigin}/partner-blog`);
   const form = page.getByTestId('pranjal-embed-form');
   await expect(form).toBeVisible();
   await form.getByLabel('Name').fill('Embed Test Person');

@@ -15,6 +15,7 @@ for (const [k, why] of Object.entries(required)) {
   if (!process.env[k]) problems.push(`${k} is missing (${why})`);
 }
 if (process.env.AUTH_SECRET && process.env.AUTH_SECRET.length < 32) problems.push('AUTH_SECRET must be at least 32 characters');
+if (process.env.NODE_ENV === 'production' && !process.env.DATA_ENCRYPTION_KEY) problems.push('DATA_ENCRYPTION_KEY is required in production (openssl rand -hex 32)');
 if (process.env.REALTIME_ADAPTER === 'supabase') {
   for (const k of ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY']) {
     if (!process.env[k]) problems.push(`${k} is needed when REALTIME_ADAPTER=supabase (see \`supabase status\`)`);

@@ -23,7 +23,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<'/api/kiosk/q/[br
   delete input.agentUserId; // only the desk may pick an agent
   if (typeof website === 'string' && website) return json(200, { ok: true, data: { agentName: null, label: '', returning: false, matches: [], whatsappSent: false, ms: 0 } });
   const key = phoneKey(String(input.phone ?? '')) ?? 'invalid';
-  if (!walkInLimits.ip.take(clientIp(req)) || !walkInLimits.phone.take(key)) {
+  if (!(await walkInLimits.ip.take(clientIp(req))) || !(await walkInLimits.phone.take(key))) {
     return json(429, { ok: false, error: 'Too many check-ins from this phone. Please ask at the desk.' });
   }
   let otpVerified = false;

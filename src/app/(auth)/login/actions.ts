@@ -4,6 +4,12 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { authAdapter, type AuthFailure } from '@/integrations/auth';
 import { requestMeta, setSessionCookie, signIn, signOut } from '@/lib/auth';
+import { hit, peek } from '@/lib/security/rate-limit-store';
+
+/** Failed password sign-ins allowed per email and per IP in 15 minutes before a short lockout. */
+const FAIL_WINDOW_MS = 15 * 60_000;
+const FAILS_PER_EMAIL = 8;
+const FAILS_PER_IP = 40;
 
 export interface LoginState {
   error?: string;
@@ -36,8 +42,18 @@ export async function passwordSignIn(_prev: LoginState, form: FormData): Promise
   const typed = String(form.get('email') ?? '');
   if (!email.success) return { error: 'Enter a valid email address', email: typed };
   if (!password) return { error: 'Enter your password', email: typed };
+  const ip = (await requestMeta()).ip ?? 'unknown';
+  const keys = [`login-fail:e:${email.data.toLowerCase()}`, `login-fail:ip:${ip}`] as const;
+  const [byEmail, byIp] = await Promise.all([peek(keys[0], FAILS_PER_EMAIL, FAIL_WINDOW_MS), peek(keys[1], FAILS_PER_IP, FAIL_WINDOW_MS)]);
+  if (!byEmail.ok || !byIp.ok) {
+    const mins = Math.max(1, Math.ceil(Math.max(byEmail.retryAfter, byIp.retryAfter) / 60));
+    return { error: `Too many wrong passwords. Please wait ${mins} minute${mins === 1 ? '' : 's'} or use an email link.`, email: typed };
+  }
   const res = await signIn(email.data, password);
-  if (!res.ok) return { error: MESSAGES[res.reason], email: typed };
+  if (!res.ok) {
+    if (res.reason === 'invalid_credentials') await Promise.all([hit(keys[0], 1_000_000, FAIL_WINDOW_MS), hit(keys[1], 1_000_000, FAIL_WINDOW_MS)]);
+    return { error: MESSAGES[res.reason], email: typed };
+  }
   redirect(safeNext(form.get('next')));
 }
 

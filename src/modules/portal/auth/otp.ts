@@ -71,11 +71,11 @@ async function activeChoices(tx: Tx, orgId: string, phone: string): Promise<Port
 export async function requestPortalOtp(orgId: string, rawPhone: string, ip: string | null, now = Date.now()): Promise<OtpRequestResult> {
   const phone = toE164(rawPhone);
   if (!phone) return { ok: false, error: 'Enter a 10 digit mobile number' };
-  const byPhone = rateLimit(`portal-otp:phone:${phone}`, OTP_LIMITS.phone.n, OTP_LIMITS.phone.ms, now);
+  const byPhone = await rateLimit(`portal-otp:phone:${phone}`, OTP_LIMITS.phone.n, OTP_LIMITS.phone.ms, now);
   if (!byPhone.ok) return { ok: false, error: `Too many codes for this number. Try again in ${Math.ceil(byPhone.retryAfter / 60)} min`, retryAfter: byPhone.retryAfter };
   if (ip) {
     const ipLimit = process.env.NODE_ENV === 'production' ? OTP_LIMITS.ip.n : 200;
-    const byIp = rateLimit(`portal-otp:ip:${ip}`, ipLimit, OTP_LIMITS.ip.ms, now);
+    const byIp = await rateLimit(`portal-otp:ip:${ip}`, ipLimit, OTP_LIMITS.ip.ms, now);
     if (!byIp.ok) return { ok: false, error: `Too many attempts. Try again in ${Math.ceil(byIp.retryAfter / 60)} min`, retryAfter: byIp.retryAfter };
   }
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');

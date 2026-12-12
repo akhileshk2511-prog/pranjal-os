@@ -1,5 +1,6 @@
 // POST /api/cms/media/upload: multipart form with optional folderId and one or more files (bulk upload).
 // Each image is normalised now and queued on media.process for its AVIF/WebP variants.
+import { guardMutation, MB } from '@/lib/security/request-guard';
 import type { NextRequest } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { enqueue } from '@/lib/jobs';
@@ -7,6 +8,8 @@ import { can } from '@/lib/rbac';
 import { ingestLibraryFile, LibraryUploadError, MAX_FILES_PER_UPLOAD } from '@/modules/cms/media/upload';
 
 export async function POST(req: NextRequest): Promise<Response> {
+  const blocked = guardMutation(req, 200 * MB);
+  if (blocked) return blocked;
   const session = await getSession();
   if (!session) return Response.json({ error: 'Please sign in again' }, { status: 401 });
   // Library uploads are website content: media edit (directors, content editors). Listing photos use their own route.

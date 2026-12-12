@@ -45,7 +45,7 @@ run('owner portal in the database', () => {
         and l.property_id not in (select property_id from mandates where owner_contact_id = ${owner.contactId})
       limit 1`)) as unknown as { code: string }[];
     otherCode = other!.code;
-    resetRateLimits();
+    await resetRateLimits();
   });
 
   afterAll(async () => {
@@ -60,7 +60,7 @@ run('owner portal in the database', () => {
       const msgIds = acts.map((a) => a.refId).filter((x): x is string => !!x);
       if (msgIds.length) await db.delete(s.messages).where(inArray(s.messages.id, msgIds));
     }
-    resetRateLimits();
+    await resetRateLimits();
   });
 
   it('signs in with a one time code, once, and rate limits the phone', async () => {

@@ -5,6 +5,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Check, CircleAlert, Globe, Loader2, Sparkles } from 'lucide-react';
+import { ListingWriterButton } from '@/modules/ai/listing-writer/writer-button';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -633,6 +634,13 @@ export function ListingForm({
           <F id="description" label="Description" error={errors.description ?? fairHousingError(v.description as string) ?? undefined} hint="Write what a visitor would want to know. Keep it factual.">
             <Textarea id="f-description" rows={5} value={(v.description as string) ?? ''} onChange={(e) => set({ description: e.target.value || null })} maxLength={5000} aria-invalid={!!errors.description} />
           </F>
+          <ListingWriterButton
+            listingId={id ?? null}
+            onUse={(c) => {
+              setUserTitle(true);
+              set({ title: c.title, description: c.description, highlights: c.highlights }, { immediate: true });
+            }}
+          />
         </Section>
 
         <Section id="people" title="Owner and agent">

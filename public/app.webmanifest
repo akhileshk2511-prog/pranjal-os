@@ -1,0 +1,23 @@
+{
+  "id": "/app",
+  "name": "Pranjal OS",
+  "short_name": "Pranjal OS",
+  "description": "CRM, listings and visits for the Pranjal Properties team",
+  "start_url": "/app",
+  "scope": "/app",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
+  "lang": "en-IN",
+  "icons": [
+    { "src": "/icons/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/app-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "My day", "url": "/app", "icons": [{ "src": "/icons/app-192.png", "sizes": "192x192" }] },
+    { "name": "Visits", "url": "/app/visits", "icons": [{ "src": "/icons/app-192.png", "sizes": "192x192" }] },
+    { "name": "Leads", "url": "/app/leads", "icons": [{ "src": "/icons/app-192.png", "sizes": "192x192" }] }
+  ]
+}

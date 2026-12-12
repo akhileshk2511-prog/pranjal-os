@@ -10,7 +10,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   const kiosk = await authenticateKioskToken(req.cookies.get(KIOSK_COOKIE)?.value);
   if (!kiosk) return json(401, { ok: false, error: 'This kiosk is not paired. Ask the front desk.', code: 'unpaired' });
   if (!kioskCan('walk_ins', 'create')) return json(403, { ok: false, error: 'Not allowed' });
-  if (!walkInLimits.device.take(kiosk.keyId)) return json(429, { ok: false, error: 'Too many check-ins at once. Please ask at the desk.' });
+  if (!(await walkInLimits.device.take(kiosk.keyId))) return json(429, { ok: false, error: 'Too many check-ins at once. Please ask at the desk.' });
   let body: unknown;
   try {
     body = await req.json();

@@ -10,7 +10,7 @@ type Result<T> = { ok: true; data: T } | { ok: false; error: string; fieldErrors
 
 export async function registerClient(input: RegisterClientInput): Promise<Result<RegisterResult>> {
   const s = await requirePortalSession('partner');
-  if (!rateLimit(`partner-register:${s.portalUserId}`, 30, 60 * 60_000).ok) return { ok: false, error: 'Too many registrations in an hour. Please try again later.' };
+  if (!(await rateLimit(`partner-register:${s.portalUserId}`, 30, 60 * 60_000)).ok) return { ok: false, error: 'Too many registrations in an hour. Please try again later.' };
   try {
     const data = await registerClientFor(s, input);
     revalidatePath('/portal/partner/clients');

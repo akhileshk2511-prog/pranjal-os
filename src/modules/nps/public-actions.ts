@@ -13,7 +13,7 @@ export async function submitNps(raw: z.input<typeof input>): Promise<{ ok: true 
   const p = input.safeParse(raw);
   if (!p.success) return { ok: false, error: 'Please pick a score from 0 to 10' };
   const meta = await requestMeta();
-  if (!rateLimit(`nps:${p.data.token}`, 5, 10 * 60_000).ok || !rateLimit(`nps-ip:${meta.ip ?? 'unknown'}`, 30, 10 * 60_000).ok) {
+  if (!(await rateLimit(`nps:${p.data.token}`, 5, 10 * 60_000)).ok || !(await rateLimit(`nps-ip:${meta.ip ?? 'unknown'}`, 30, 10 * 60_000)).ok) {
     return { ok: false, error: 'Too many attempts. Please try again in a few minutes.' };
   }
   const [hit] = (await ownerDb().execute(sql`select id, organisation_id as "orgId" from feedback_responses where token = ${p.data.token} and deleted_at is null limit 1`)) as unknown as { id: string; orgId: string }[];

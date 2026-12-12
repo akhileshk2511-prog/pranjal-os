@@ -2,6 +2,7 @@
 //   target=inspection: inspectionId, index (checklist item index) or meter (meter name), files[]
 //   target=maintenance: requestId, files[]
 // Photos go to the private bucket; the response carries signed URLs valid for an hour.
+import { guardMutation, MB } from '@/lib/security/request-guard';
 import type { NextRequest } from 'next/server';
 import { and, eq, isNull } from 'drizzle-orm';
 import { withOrg } from '@/db/client';
@@ -15,6 +16,8 @@ import { maintenanceScope } from '@/modules/maintenance/queries';
 const UUID = /^[0-9a-f-]{36}$/i;
 
 export async function POST(req: NextRequest): Promise<Response> {
+  const blocked = guardMutation(req, 30 * MB);
+  if (blocked) return blocked;
   const session = await getSession();
   if (!session) return Response.json({ error: 'Please sign in again' }, { status: 401 });
   const form = await req.formData();

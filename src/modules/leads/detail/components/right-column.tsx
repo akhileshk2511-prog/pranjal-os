@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Plus, X } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { MatchesPanel } from '@/modules/matching/components';
+import { AiSummaryCard } from '@/modules/ai/summary/summary-card';
 import { setCollaborator } from '../actions';
 import type { LeadRecord } from '../types';
 import { Section } from './left-column';
@@ -74,6 +75,7 @@ export function CollaboratorsCard({ lead }: { lead: LeadRecord }) {
 export function RightColumn({ lead, tasksSlot }: { lead: LeadRecord; tasksSlot?: React.ReactNode }) {
   return (
     <div>
+      <AiSummaryCard leadId={lead.id} canEdit={lead.canEdit} />
       <RequirementCard lead={lead} />
       <div className="border-b border-neutral-100 px-4 py-3">
         <MatchesPanel requirementId={lead.id} />

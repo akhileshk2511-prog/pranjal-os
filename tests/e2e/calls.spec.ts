@@ -40,6 +40,7 @@ test.afterAll(async () => {
     if (calls.length) {
       await sql`delete from activities where ref_table = 'calls' and ref_id = any(${calls}::uuid[])`;
       const media = (await sql<{ m: string }[]>`select media_id as m from call_recordings where call_id = any(${calls}::uuid[]) and media_id is not null`).map((r) => r.m);
+      await sql`delete from transcripts where recording_id in (select id from call_recordings where call_id = any(${calls}::uuid[]))`;
       await sql`delete from call_recordings where call_id = any(${calls}::uuid[])`;
       await sql`delete from calls where id = any(${calls}::uuid[])`;
       if (media.length) await sql`delete from media where id = any(${media}::uuid[])`;

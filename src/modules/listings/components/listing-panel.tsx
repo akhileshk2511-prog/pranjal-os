@@ -25,6 +25,8 @@ import {
 import { READINESS_ITEMS } from '../service';
 import { fetchListingDetail } from '../read-actions';
 import type { ListingDetail, ListingRow } from '../types';
+// M15 lane B: price check from comparables, loaded only when the overview opens.
+const PriceSuggestionLazy = React.lazy(() => import('@/modules/ai/pricing/components/price-suggestion').then((m) => ({ default: m.PriceSuggestionBox })));
 import { AreaTag, configLabel, PerSqft, PriceTag, StatusBadge, Thumb, TypeBadge } from './listing-ui';
 
 export const listingDetailKey = (id: string) => ['listing-detail', id] as const;
@@ -135,6 +137,7 @@ function Overview({ d }: { d: ListingDetail }) {
           ) : null}
         </div>
       </div>
+      <React.Suspense fallback={null}><PriceSuggestionLazy listing={d.code} /></React.Suspense>
       <PanelSection title="Facts">
         <FactGrid
           items={[
