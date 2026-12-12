@@ -48,6 +48,7 @@ test.afterAll(async () => {
     await sql`delete from activities where contact_id = any(${contactIds}::uuid[]) or lead_id = any(${leadIds}::uuid[])`;
     await sql`delete from segment_members where contact_id = any(${contactIds}::uuid[])`;
     await sql`delete from matches where lead_id = any(${leadIds}::uuid[])`;
+    await sql`delete from tasks where lead_id = any(${leadIds}::uuid[])`;
     await sql`delete from leads where id = any(${leadIds}::uuid[])`;
     await sql`delete from suppression_list where source = 'e2e:m7b'`;
     await sql`delete from taggings where entity_id = any(${contactIds}::uuid[])`;

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { redirect } from 'next/navigation';
 import { CheckCircle2, Circle } from 'lucide-react';
 import { PageHeader } from '@/components/app/page-header';
 import { StatTile } from '@/components/app/stat-tile';
@@ -22,6 +23,8 @@ function greeting(now: Date): string {
 
 async function Greeting() {
   const session = await requireSession();
+  // Content editors only work on the website (M12): their home is the pages list.
+  if (session.roleKey === 'content_editor') redirect('/app/cms/pages');
   const now = new Date();
   const first = session.fullName.split(' ')[0] ?? session.fullName;
   return (

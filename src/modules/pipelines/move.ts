@@ -162,6 +162,9 @@ export async function moveLeadToStage(tx: Tx, session: Session, input: ChangeSta
   const [updated] = await tx.update(leads).set(set).where(eq(leads.id, lead.id)).returning({ version: leads.version });
 
   if (!check.noop) {
+    const wf = await import('@/modules/workflows');
+    await wf.emitEvent(tx, session.orgId, { type: 'stage_changed', leadId: lead.id, data: { stageId: to.id, fromStageId: lead.stageId } });
+    if (to.category === 'won') await wf.emitEvent(tx, session.orgId, { type: 'deal_won', leadId: lead.id, data: { stageId: to.id } });
     const [prev] = await tx
       .select({ at: stageHistory.createdAt })
       .from(stageHistory)

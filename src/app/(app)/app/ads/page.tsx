@@ -1,5 +1,6 @@
-import { ComingSoon } from '@/components/app/coming-soon';
+import { redirect } from 'next/navigation';
 
+// Ad performance lives in Marketing, ROI and spend (M11).
 export default function Page() {
-  return <ComingSoon href="/app/ads" />;
+  redirect('/app/marketing/roi');
 }

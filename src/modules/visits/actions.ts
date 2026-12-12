@@ -350,6 +350,7 @@ export const submitVisitFeedback = action(
     if (!rows.length) rows.push({ organisationId: session.orgId, visitId: v.id, listingId: null, submittedBy: 'agent', interestLevel: null, liked: null, disliked: null, budgetReaction: null, nextStep, closeProbability: input.closeProbability ?? null, comments: input.comments ?? null, sharedWithOwner: false, createdBy: session.userId });
     await tx.insert(visitFeedback).values(rows);
     for (const i of items) await tx.update(visitListings).set({ status: i.shown ? 'shown' : 'skipped' }).where(eq(visitListings.id, i.visitListingId));
+    if (v.leadId) await (await import('@/modules/workflows')).emitEvent(tx, session.orgId, { type: 'visit_completed', leadId: v.leadId, data: { visitId: v.id } });
     await tx.update(visits).set({ status: 'completed', checkOutAt: now, checkInAt: v.checkInAt ?? null, updatedBy: session.userId, updatedAt: now }).where(eq(visits.id, v.id));
     await cancelVisitReminders(tx, v.id);
     if (shownIds.length) {
@@ -393,6 +394,7 @@ export const submitVisitFeedback = action(
     after(async () => {
       if (item) await publishActivity(session.orgId, item).catch(() => {});
       if (moved) await afterLeadMoved(session, moved).catch(() => {});
+      if (v.leadId) await (await import('@/modules/conversions/jobs')).trackConversion(session.orgId, { event: 'visit_done', leadId: v.leadId, refId: v.id }).catch(() => {}); // M11: offline conversion
     });
     return { id: v.id, stage: moved?.toStageName ?? null, followUpId };
   },

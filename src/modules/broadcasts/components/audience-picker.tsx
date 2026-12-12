@@ -1,13 +1,14 @@
 'use client';
 // Audience builder shared by broadcasts and email campaigns: open leads by intent and area, or contacts by tag.
 import * as React from 'react';
-import { CheckList, Field } from '@/modules/admin/components/form-bits';
+import { CheckList, Field, NativeSelect } from '@/modules/admin/components/form-bits';
 import { cn } from '@/lib/utils';
 import { DEFAULT_AUDIENCE, type Audience } from '../schema';
 
 export interface AudienceOptions {
   tags: { id: string; name: string; count: number }[];
   microMarkets: { id: string; name: string }[];
+  segments?: { id: string; name: string; count: number }[];
 }
 
 const INTENTS = [
@@ -23,6 +24,7 @@ export function AudiencePicker({ value, onChange, options }: { value: Audience; 
   const kinds = [
     { kind: 'leads' as const, label: 'Leads' },
     { kind: 'tag' as const, label: 'Tagged contacts' },
+    ...(options.segments?.length ? [{ kind: 'segment' as const, label: 'Segment' }] : []),
   ];
   return (
     <div className="flex flex-col gap-3">
@@ -33,7 +35,7 @@ export function AudiencePicker({ value, onChange, options }: { value: Audience; 
             type="button"
             role="radio"
             aria-checked={value.kind === k.kind}
-            onClick={() => onChange(k.kind === 'leads' ? DEFAULT_AUDIENCE : { kind: 'tag', tagIds: [] })}
+            onClick={() => onChange(k.kind === 'leads' ? DEFAULT_AUDIENCE : k.kind === 'segment' ? { kind: 'segment', segmentId: options.segments![0]!.id } : { kind: 'tag', tagIds: [] })}
             className={cn('rounded-md border px-3 py-1.5 text-ui-sm', value.kind === k.kind ? 'border-primary bg-brand-50 font-semibold dark:bg-brand-800' : 'border-border')}
           >
             {k.label}
@@ -55,6 +57,14 @@ export function AudiencePicker({ value, onChange, options }: { value: Audience; 
       ) : value.kind === 'tag' ? (
         <Field id="aud-tags" label="Tags">
           <CheckList id="aud-tags" options={options.tags.map((t) => ({ id: t.id, name: `${t.name} (${t.count})` }))} value={value.tagIds} onChange={(v) => onChange({ ...value, tagIds: v })} />
+        </Field>
+      ) : value.kind === 'segment' ? (
+        <Field id="aud-segment" label="Segment" hint="Members are worked out again when you send">
+          <NativeSelect id="aud-segment" value={value.segmentId} onChange={(e) => onChange({ kind: 'segment', segmentId: e.target.value })}>
+            {options.segments?.map((s) => (
+              <option key={s.id} value={s.id}>{s.name} ({s.count})</option>
+            ))}
+          </NativeSelect>
         </Field>
       ) : null}
     </div>

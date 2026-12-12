@@ -44,6 +44,8 @@ export interface AreaGuide {
   sections: GuideSection[];
   faqs: { q: string; a: string }[];
   lastReviewedAt: string | null;
+  /** CMS search fields (M12); empty when not set. */
+  seo: { title?: string; description?: string };
   counts: { rent: number; buy: number; commercial: number };
   subAreas: { slug: string; name: string; count: number }[];
   neighbours: { slug: string; name: string; km: number }[];
@@ -106,7 +108,7 @@ export async function areaGuide(slug: string): Promise<AreaGuide | null> {
   const base = await withOrg({ orgId }, async (tx) => {
     const [mm] = (await tx.execute(sql`
       select mm.id, mm.parent_id, mm.slug, mm.name, mm.lat::float8 as lat, mm.lng::float8 as lng, pm.name as parent_name, pm.slug as parent_slug,
-        g.title, g.intro, g.sections, g.faqs, g.last_reviewed_at
+        g.title, g.intro, g.sections, g.faqs, g.last_reviewed_at, g.seo
       from micro_markets mm
       left join micro_markets pm on pm.id = mm.parent_id
       left join area_guides g on g.micro_market_id = mm.id and g.locale = 'en' and g.status = 'published' and g.deleted_at is null
@@ -176,6 +178,7 @@ export async function areaGuide(slug: string): Promise<AreaGuide | null> {
     sections: ((mm.sections as GuideSection[] | null) ?? []).map((s) => ({ ...s, paragraphs: s.paragraphs ?? [] })),
     faqs: (mm.faqs as { q: string; a: string }[] | null) ?? [],
     lastReviewedAt: mm.last_reviewed_at ? new Date(mm.last_reviewed_at as string).toISOString() : null,
+    seo: (mm.seo as AreaGuide['seo'] | null) ?? {},
     counts: { rent: rentRes.total, buy: buyRes.total, commercial: commN },
     subAreas: base.subs,
     neighbours: base.neighbours,
@@ -210,6 +213,8 @@ export interface BuildingPage extends BuildingSummary {
   ccStatus: string | null;
   societyRegistered: boolean | null;
   description: string | null;
+  /** CMS search fields (M12); empty when not set. */
+  seo: { title?: string; description?: string };
   lat: number | null;
   lng: number | null;
   amenities: string[];
@@ -260,7 +265,7 @@ export async function buildingPage(slug: string): Promise<BuildingPage | null> {
     const [b] = (await tx.execute(sql`
       select b.id, b.slug, b.name, mm.name as locality_name, mm.slug as locality_slug, b.year_built, b.total_floors, b.oc_status,
         b.cc_status, b.address, b.landmark, b.pincode, b.wings, b.units_count, b.society_registered, b.description,
-        b.lat::float8 as lat, b.lng::float8 as lng, b.amenity_keys, d.name as developer_name,
+        b.lat::float8 as lat, b.lng::float8 as lng, b.amenity_keys, b.seo, d.name as developer_name,
         (select count(*)::int from listings l where l.building_id = b.id and ${PUBLIC}) as n
       from buildings b join micro_markets mm on mm.id = b.micro_market_id
       left join developers d on d.id = b.developer_id
@@ -298,6 +303,7 @@ export async function buildingPage(slug: string): Promise<BuildingPage | null> {
     ccStatus: (b.cc_status as string | null) ?? null,
     societyRegistered: (b.society_registered as boolean | null) ?? null,
     description: (b.description as string | null) ?? null,
+    seo: (b.seo as BuildingPage['seo'] | null) ?? {},
     lat: (b.lat as number | null) ?? null,
     lng: (b.lng as number | null) ?? null,
     amenities: data.amenities,

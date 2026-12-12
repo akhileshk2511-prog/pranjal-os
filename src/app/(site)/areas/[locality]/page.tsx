@@ -22,8 +22,8 @@ export async function generateMetadata(props: PageProps<'/areas/[locality]'>): P
   if (!g) return {};
   const place = g.parentName ? `${g.name}, ${g.parentName}` : g.name;
   return {
-    title: `${place} area guide: rents, prices and metro`,
-    description: g.intro?.slice(0, 155) ?? `Living in ${place}: live rents and prices by BHK, connectivity, buildings and homes available now.`,
+    title: g.seo.title || `${place} area guide: rents, prices and metro`,
+    description: g.seo.description || g.intro?.slice(0, 155) || `Living in ${place}: live rents and prices by BHK, connectivity, buildings and homes available now.`,
     alternates: { canonical: siteUrl(`/areas/${g.slug}`) },
   };
 }

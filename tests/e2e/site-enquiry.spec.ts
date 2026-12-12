@@ -15,6 +15,7 @@ async function cleanup() {
     await sql`delete from activities where lead_id = ${l.id}`;
     await sql`delete from utm_touches where lead_id = ${l.id}`;
     await sql`delete from lead_enquiries where lead_id = ${l.id}`;
+    await sql`delete from tasks where lead_id = ${l.id}`;
     await sql`delete from leads where id = ${l.id}`;
   }
   await sql`update contacts set deleted_at = now() where phone_normalized = ${phone}`;

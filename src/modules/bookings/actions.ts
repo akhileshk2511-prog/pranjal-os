@@ -179,7 +179,10 @@ export const confirmBooking = action(
   async ({ tx, session, input, setAudit }) => {
     const r = await confirmBookingTx(tx, session.orgId, session.userId, input.id);
     setAudit({ entityId: input.id, summary: `Confirmed; unit booked; ${r.raised} demand(s) raised` });
-    after(() => publishUnitChanges(session.orgId, [r.change]));
+    after(async () => {
+      await publishUnitChanges(session.orgId, [r.change]);
+      await (await import('@/modules/conversions/jobs')).trackBookingConversion(session.orgId, input.id).catch(() => {}); // M11: offline conversion
+    });
     return { id: input.id, raised: r.raised };
   },
 );

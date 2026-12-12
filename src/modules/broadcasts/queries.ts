@@ -1,7 +1,7 @@
 import 'server-only';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import type { Tx } from '@/db/client';
-import { broadcasts, messageTemplates, microMarkets, tags } from '@/db/schema';
+import { broadcasts, messageTemplates, microMarkets, segments, tags } from '@/db/schema';
 import type { AudienceOptions } from './components/audience-picker';
 
 export async function audienceOptions(tx: Tx): Promise<AudienceOptions> {
@@ -11,7 +11,13 @@ export async function audienceOptions(tx: Tx): Promise<AudienceOptions> {
     .where(isNull(tags.deletedAt))
     .orderBy(asc(tags.name));
   const mm = await tx.select({ id: microMarkets.id, name: microMarkets.name }).from(microMarkets).where(isNull(microMarkets.deletedAt)).orderBy(asc(microMarkets.name));
-  return { tags: t, microMarkets: mm };
+  // M11: saved segments (not the frozen audiences broadcasts make for themselves).
+  const seg = await tx
+    .select({ id: segments.id, name: segments.name, count: segments.memberCount })
+    .from(segments)
+    .where(and(isNull(segments.deletedAt), sql`coalesce(${segments.definition}->>'source', '') <> 'broadcast'`))
+    .orderBy(asc(segments.name));
+  return { tags: t, microMarkets: mm, segments: seg };
 }
 
 export async function broadcastTemplates(tx: Tx) {

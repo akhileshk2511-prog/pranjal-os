@@ -6,24 +6,40 @@ import { ContentPage, DraftNote, Section } from '@/components/site/content/page-
 import { formatDate } from '@/lib/format';
 import { faqJsonLd, type JsonLdObject } from '@/modules/site/seo';
 import { siteUrl } from '@/modules/site/urls';
+import { PostArticle } from '@/modules/cms/blog/components/post-article';
+import { publicPost, publicPostSlugs } from '@/modules/cms/blog/queries';
 import { GUIDES } from '../data';
 
 
-export function generateStaticParams() {
-  return GUIDES.map((g) => ({ slug: g.slug }));
+export async function generateStaticParams() {
+  const fromDb = (await publicPostSlugs('guide')).map((p) => p.slug).filter((s) => !GUIDES.some((g) => g.slug === s));
+  return [...GUIDES.map((g) => g.slug), ...fromDb].map((slug) => ({ slug }));
 }
 
 export async function generateMetadata(props: PageProps<'/guides/[slug]'>): Promise<Metadata> {
   const { slug } = await props.params;
   const g = GUIDES.find((x) => x.slug === slug);
-  if (!g) return {};
+  if (!g) {
+    const p = await publicPost('guide', slug);
+    if (!p) return {};
+    return {
+      title: p.seo.title || p.title,
+      description: p.seo.description || p.excerpt || undefined,
+      alternates: { canonical: p.seo.canonical || siteUrl(p.href) },
+      ...(p.seo.noindex ? { robots: { index: false } } : {}),
+    };
+  }
   return { title: g.title, description: g.summary, alternates: { canonical: siteUrl(`/guides/${g.slug}`) } };
 }
 
 export default async function GuidePage(props: PageProps<'/guides/[slug]'>) {
   const { slug } = await props.params;
   const g = GUIDES.find((x) => x.slug === slug);
-  if (!g) notFound();
+  if (!g) {
+    const p = await publicPost('guide', slug);
+    if (!p) notFound();
+    return <PostArticle post={p} />;
+  }
   const article: JsonLdObject = {
     '@context': 'https://schema.org', '@type': 'Article', headline: g.title, description: g.summary, dateModified: g.updated,
     url: siteUrl(`/guides/${g.slug}`), publisher: { '@type': 'Organization', name: 'Pranjal Properties' },

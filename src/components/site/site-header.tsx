@@ -18,7 +18,7 @@ export function waHref(number: string, text = 'Hi Pranjal Properties, I would li
 }
 
 /** Public header. Server component; the mobile menu is a native <details> disclosure (no JS). */
-export function SiteHeader({ org }: { org: SiteOrg }) {
+export function SiteHeader({ org, nav = SITE_NAV }: { org: SiteOrg; nav?: readonly { href: string; label: string }[] }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
@@ -27,7 +27,7 @@ export function SiteHeader({ org }: { org: SiteOrg }) {
         </Link>
         <nav aria-label="Main" className="ml-4 hidden lg:block">
           <ul className="flex items-center gap-1">
-            {SITE_NAV.map((n) => (
+            {nav.map((n) => (
               <li key={n.href}>
                 <Link href={n.href} className="rounded-md px-3 py-2 text-ui font-medium text-ink hover:bg-neutral-50 hover:text-primary focus-visible:shadow-focus focus-visible:outline-none">
                   {n.label}
@@ -55,7 +55,7 @@ export function SiteHeader({ org }: { org: SiteOrg }) {
             </summary>
             <nav aria-label="Mobile" className="absolute right-0 top-12 w-60 rounded-lg border border-line bg-white p-2 shadow-lg">
               <ul>
-                {SITE_NAV.map((n) => (
+                {nav.map((n) => (
                   <li key={n.href}>
                     <Link href={n.href} className="flex min-h-11 items-center rounded-md px-3 text-ui font-medium text-ink hover:bg-neutral-50">
                       {n.label}

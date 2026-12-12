@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm';
 import { pgArray } from '@/modules/outbound/sql';
 import type { Tx } from '@/db/client';
 import type { Audience } from './schema';
+import { refreshIfDynamic } from '@/modules/segments/service';
 
 export interface AudienceMember {
   contactId: string;
@@ -30,6 +31,7 @@ export async function resolveAudience(tx: Tx, a: Audience): Promise<AudienceMemb
         (select l.id from leads l where l.contact_id = c.id and l.deleted_at is null order by (l.status in ('new','open')) desc, l.created_at desc limit 1) as lead_id
       from contacts c join tagged on tagged.contact_id = c.id where c.deleted_at is null limit ${AUDIENCE_CAP}`);
   } else if (a.kind === 'segment') {
+    await refreshIfDynamic(tx, a.segmentId); // M11: saved segments are re-evaluated at send time
     rows = await tx.execute(sql`
       select m.contact_id, m.lead_id from segment_members m join contacts c on c.id = m.contact_id
       where m.segment_id = ${a.segmentId} and m.deleted_at is null and c.deleted_at is null limit ${AUDIENCE_CAP}`);

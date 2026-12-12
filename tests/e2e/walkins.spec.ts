@@ -30,6 +30,7 @@ async function cleanup() {
     for (const t of ['walk_ins', 'messages', 'tracked_links', 'conversations', 'matches', 'activities', 'assignment_log', 'utm_touches', 'lead_enquiries', 'tasks']) {
       await sql`delete from ${sql(t)} where lead_id = ${l.id}`;
     }
+    await sql`delete from tasks where lead_id = ${l.id}`;
     await sql`delete from leads where id = ${l.id}`;
   }
   const e164 = phones.map((p) => `+91${p}`);

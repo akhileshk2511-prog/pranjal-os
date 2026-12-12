@@ -14,6 +14,7 @@ import { leadIngest } from './handlers/ingest';
 import { emailCampaign, msgBroadcast } from './handlers/messaging-out';
 import { visitReminderTick } from '@/modules/visits/jobs';
 import { keysOverdueTick } from '@/modules/keys/jobs';
+import { workflowRunJob, workflowTick } from '@/modules/workflows/jobs';
 import { leaseRenewalTick } from '@/modules/leases/jobs';
 import { whatsappEvent } from './handlers/whatsapp';
 import { unitHoldExpire } from '@/modules/inventory/jobs';
@@ -35,6 +36,9 @@ export async function registerHandlers(boss: PgBoss): Promise<QueueName[]> {
     await reminderTick();
     await visitReminderTick(); // M8: visit reminders and missed-visit alerts
     await keysOverdueTick(); // M9: one alert per overdue key checkout
+    await workflowTick(); // M11: wake runs whose job was lost, refresh saved segments
+    await (await import('@/modules/cms/pages/jobs')).cmsPublishTick(); // M12: scheduled page publishing
+    await (await import('@/modules/cms/blog/jobs')).publishDuePosts(); // M12 lane D: scheduled blog posts and guides
   });
   await boss.work('lease.renewal', fast, async () => {
     await leaseRenewalTick(); // M9: 90/60/30 day renewal reminders, expiry
@@ -52,7 +56,18 @@ export async function registerHandlers(boss: PgBoss): Promise<QueueName[]> {
   await boss.work('whatsapp.event', { pollingIntervalSeconds: 0.5, notifyPollingIntervalSeconds: 0.5, batchSize: 20, localConcurrency: 2, burstWhenBatchFull: true }, whatsappEvent);
   // M10: unit holds end on time (delayed jobs, so poll every second).
   await boss.work('unit.hold.expire', { pollingIntervalSeconds: 1, batchSize: 20 }, unitHoldExpire);
-  return ['lease.renewal', 'unit.hold.expire', 'msg.broadcast', 'email.campaign', 'whatsapp.event', 'telephony.event', 'call.insta', 'queue.scrub', 'lead.ingest', 'lead.sla', 'lead.route', 'reminder.tick', 'digest.daily', 'lead.score', 'lead.score.nightly', 'system.ping', 'notifications.deliver', 'media.process', 'match.listing', 'match.requirement', 'import.run'];
+  // M11 lane B: offline conversions (Meta CAPI, Google) and audience uploads.
+  await boss.work<import('@/lib/jobs/queues').QueuePayloads['ads.conversion']>('ads.conversion', { pollingIntervalSeconds: 1, batchSize: 10 }, async (jobs) => {
+    const { runConversionDelivery } = await import('@/modules/conversions/jobs');
+    for (const j of jobs) await runConversionDelivery(j.data.orgId, j.data.conversionEventId);
+  });
+  await boss.work<import('@/lib/jobs/queues').QueuePayloads['ads.audience']>('ads.audience', fast, async (jobs) => {
+    const { runAudienceJob } = await import('@/modules/audiences/jobs');
+    for (const j of jobs) await runAudienceJob(j.data.orgId, j.data.audienceSyncId);
+  });
+  // M11: workflow wake-ups are delayed jobs too, so poll every second.
+  await boss.work('workflow.run', { pollingIntervalSeconds: 1, batchSize: 10 }, workflowRunJob);
+  return ['workflow.run', 'ads.conversion', 'ads.audience', 'lease.renewal', 'unit.hold.expire', 'msg.broadcast', 'email.campaign', 'whatsapp.event', 'telephony.event', 'call.insta', 'queue.scrub', 'lead.ingest', 'lead.sla', 'lead.route', 'reminder.tick', 'digest.daily', 'lead.score', 'lead.score.nightly', 'system.ping', 'notifications.deliver', 'media.process', 'match.listing', 'match.requirement', 'import.run'];
 }
 
 /** Cron schedules. Handlers for these queues arrive in later milestones; scheduling is opt-in until then. */

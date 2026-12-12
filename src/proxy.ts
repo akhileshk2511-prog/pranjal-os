@@ -1,20 +1,34 @@
-// Cheap gate for staff routes: cookie presence only. Real validation happens in requireSession().
+// Request gate. Staff routes (/app): cheap cookie-presence check; real validation happens in requireSession().
+// Public routes: CMS redirects from an in-memory map (see modules/cms/redirects/proxy-map.ts).
 import { NextResponse, type NextRequest } from 'next/server';
 import { SESSION_COOKIE } from '@/lib/auth/constants';
+import { lookupRedirect } from '@/modules/cms/redirects/proxy-map';
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  if (!request.cookies.has(SESSION_COOKIE)) {
-    const url = request.nextUrl.clone();
-    url.pathname = '/login';
-    url.search = `?next=${encodeURIComponent(pathname + search)}`;
-    return NextResponse.redirect(url);
+  if (pathname === '/app' || pathname.startsWith('/app/')) {
+    if (!request.cookies.has(SESSION_COOKIE)) {
+      const url = request.nextUrl.clone();
+      url.pathname = '/login';
+      url.search = `?next=${encodeURIComponent(pathname + search)}`;
+      return NextResponse.redirect(url);
+    }
+    const headers = new Headers(request.headers);
+    headers.set('x-pathname', pathname + search);
+    return NextResponse.next({ request: { headers } });
   }
-  const headers = new Headers(request.headers);
-  headers.set('x-pathname', pathname + search);
-  return NextResponse.next({ request: { headers } });
+  if (pathname !== '/' && (request.method === 'GET' || request.method === 'HEAD')) {
+    const hit = await lookupRedirect(pathname);
+    if (hit) {
+      const target = hit.to.startsWith('https://') ? new URL(hit.to) : new URL(hit.to, request.url);
+      if (!target.search && search) target.search = search;
+      return NextResponse.redirect(target, hit.code);
+    }
+  }
+  return NextResponse.next();
 }
 
 export const config = {
-  matcher: ['/app', '/app/:path*'],
+  // Everything except Next internals, API routes and files with an extension (images, robots.txt ...).
+  matcher: ['/((?!_next/|api/|favicon\\.ico|.*\\.[a-zA-Z0-9]+$).*)'],
 };

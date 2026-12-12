@@ -22,6 +22,8 @@ export const PALETTE_ACTIONS: PaletteAction[] = [
   { id: 'start-calling', label: 'Start calling', keywords: ['dialer', 'queue'], href: '/app/calling', perm: { module: 'calls', action: 'view' } },
   { id: 'share-listing', label: 'Share listing', keywords: ['whatsapp', 'send'], href: '/app/listings?share=1', perm: { module: 'listings', action: 'view' } },
   { id: 'new-inspection', label: 'New inspection', keywords: ['move-in', 'move-out', 'condition report'], href: '/app/inspections?new=1', perm: { module: 'leases', action: 'create' } },
+  { id: 'new-automation', label: 'New automation', keywords: ['workflow', 'drip', 'follow-up'], href: '/app/automations', perm: { module: 'automation', action: 'create' } },
+  { id: 'new-segment', label: 'New segment', keywords: ['smart list', 'audience'], href: '/app/segments/new', perm: { module: 'segments', action: 'create' } },
   { id: 'add-walk-in', label: 'Add walk-in', keywords: ['visitor', 'front desk'], href: '/app/walk-ins?new=1', perm: { module: 'walk_ins', action: 'create' } },
   { id: 'shortcuts', label: 'Keyboard shortcuts', keywords: ['help', 'keys'], keys: ['?'], href: '/app/help/shortcuts' },
 ];

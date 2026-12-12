@@ -39,6 +39,10 @@ export async function runSeed(url: string, demoPassword: string) {
     console.log(`projects seed: ${JSON.stringify(projectSeed)}`);
     const bookingSeed = await (await import('./bookings')).seedBookings(db, core); // M10 lane D: pricing, plans, bookings, demands, payments, commissions, expenses (after projects)
     console.log(`bookings seed: ${JSON.stringify(bookingSeed)}`);
+    console.log(`workflows seed: ${JSON.stringify(await (await import('./workflows')).seedWorkflows(db, core))}`); // M11 lane A: segments with members, automations, run history
+    console.log(`marketing seed: ${JSON.stringify(await (await import('./marketing')).seedMarketing(db, core))}`); // M11 lane B: UTM journeys, ad spend, ads consent, audience, conversions, budgets, NPS, referrals (after bookings)
+    console.log(`cms seed: ${JSON.stringify(await (await import('./cms')).seedCms(db, core))}`); // M12 lane C: forms, builder pages with versions, redirects
+    console.log(`blog seed: ${JSON.stringify(await (await import('./blog')).seedBlog(db, core))}`); // M12 lane D: 8 placeholder posts and guides, categories, blog cover media
     return { templates: templateSeed, messaging: messagingSeed, visits: visitSeed, calls: callSeed, core, users: DEMO_USERS.length, pipelines: Object.keys(pipelines.pipelines).length, pms, requirements, content, leads: leadSeed, campaigns: campaignSeed };
   } finally {
     await client.end();

@@ -17,8 +17,8 @@ export async function generateMetadata(props: PageProps<'/buildings/[slug]'>): P
   const b = await buildingPage(slug);
   if (!b) return {};
   return {
-    title: `${b.name}, ${b.localityName}: flats for rent and sale`,
-    description: `${b.name} in ${b.localityName}: building facts, amenities, OC status and ${b.liveListings} homes available now.`,
+    title: b.seo.title || `${b.name}, ${b.localityName}: flats for rent and sale`,
+    description: b.seo.description || `${b.name} in ${b.localityName}: building facts, amenities, OC status and ${b.liveListings} homes available now.`,
     alternates: { canonical: siteUrl(`/buildings/${b.slug}`) },
   };
 }

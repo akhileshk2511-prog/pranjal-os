@@ -5,6 +5,8 @@ import { cacheLife, cacheTag } from 'next/cache';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { ownerDb } from '@/db/client';
 import { branches, organisations } from '@/db/schema';
+import { getSiteSettingsFor } from '@/modules/cms/settings/public';
+import { toE164 } from '@/modules/cms/settings/schema';
 
 export interface SiteOrg {
   id: string;
@@ -44,19 +46,21 @@ export async function getSiteOrg(): Promise<SiteOrg> {
   const s = org.settings as Record<string, unknown>;
   const m = s.maharera as { holder?: string; number?: string } | undefined;
   const claims = s.claims as { established?: number } | undefined;
-  const phone = (s.publicPhone as string | undefined) ?? process.env.SITE_PUBLIC_PHONE ?? branch?.phone ?? null;
+  // M12 site settings (CMS) win over the org profile when filled in.
+  const contact = (await getSiteSettingsFor(org.id)).contact;
+  const phone = (contact.phone ? toE164(contact.phone) : undefined) ?? (s.publicPhone as string | undefined) ?? process.env.SITE_PUBLIC_PHONE ?? branch?.phone ?? null;
   return {
     id: org.id,
     name: org.name,
     legalName: org.legalName,
-    address: (s.address as string | undefined) ?? branch?.address ?? null,
+    address: contact.address || ((s.address as string | undefined) ?? branch?.address ?? null),
     lat: branch?.lat ?? null,
     lng: branch?.lng ?? null,
     maharera: m?.holder && m.number ? { holder: m.holder, number: m.number } : org.reraNumber ? { holder: 'Roshan Gupta', number: org.reraNumber } : null,
     established: claims?.established ?? null,
     phone: phone || null,
-    whatsapp: (s.publicWhatsapp as string | undefined) ?? process.env.SITE_PUBLIC_WHATSAPP ?? phone ?? null,
-    email: (s.publicEmail as string | undefined) ?? null,
+    whatsapp: (contact.whatsapp ? toE164(contact.whatsapp) : undefined) ?? (s.publicWhatsapp as string | undefined) ?? process.env.SITE_PUBLIC_WHATSAPP ?? phone ?? null,
+    email: contact.email || ((s.publicEmail as string | undefined) ?? null),
     workingHours: (s.workingHours as SiteOrg['workingHours'] | undefined) ?? {},
     partners: PARTNER_NAMES,
   };

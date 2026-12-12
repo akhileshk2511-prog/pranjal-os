@@ -377,6 +377,7 @@ export async function captureLead(raw: CaptureInput): Promise<CaptureResult> {
         .returning({ id: leads.id });
       leadId = l!.id;
       isNew = true;
+      await (await import('@/modules/workflows')).emitEvent(tx, p.orgId, { type: 'lead_created', leadId, data: { kind: p.kind } });
 
       const decision = await (await resolveAssignHook())({ tx, orgId: p.orgId, leadId, listing: listing ?? null, previousOwnerUserId: prev?.ownerUserId ?? null });
       ownerUserId = decision.userId;

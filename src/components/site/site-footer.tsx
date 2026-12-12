@@ -7,7 +7,7 @@ const AREA_LINKS = [
   ['seven-bungalows', 'Seven Bungalows'], ['veera-desai-road', 'Veera Desai Road'], ['yari-road', 'Yari Road'], ['juhu', 'Juhu'],
 ] as const;
 
-const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
+export const DEFAULT_FOOTER: { title: string; links: { href: string; label: string }[] }[] = [
   {
     title: 'Find a home',
     links: [
@@ -45,7 +45,8 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
   },
 ];
 
-export function SiteFooter({ org }: { org: SiteOrg }) {
+/** columns: from the CMS menu editor (M12); the built-in links when nobody has edited the footer. */
+export function SiteFooter({ org, columns = DEFAULT_FOOTER }: { org: SiteOrg; columns?: { title: string; links: { href: string; label: string }[] }[] }) {
   return (
     <footer className="mt-16 border-t border-line bg-canvas-alt">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.3fr_repeat(4,1fr)]">
@@ -61,12 +62,12 @@ export function SiteFooter({ org }: { org: SiteOrg }) {
             Verify on MahaRERA
           </a>
         </div>
-        {COLUMNS.map((c) => (
+        {columns.map((c) => (
           <nav key={c.title} aria-label={c.title}>
             <h2 className="mb-3 font-display text-ui font-bold text-ink">{c.title}</h2>
             <ul className="flex flex-col gap-1">
-              {c.links.map((l) => (
-                <li key={l.href}>
+              {c.links.map((l, i) => (
+                <li key={`${l.href}-${i}`}>
                   <Link href={l.href} prefetch={false} className="inline-flex min-h-8 items-center text-ui-sm text-slate hover:text-primary">
                     {l.label}
                   </Link>
