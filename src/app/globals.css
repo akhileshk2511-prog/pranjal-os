@@ -49,6 +49,14 @@
   --color-canvas: #FFFFFF;
   --color-canvas-alt: #F7F8FA;
 
+  /* Public site surfaces (warm, editorial) */
+  --color-ivory: #FAF7F2;
+  --color-sand: #F2ECE2;
+  --color-sand-line: #E7DFD2;
+  --color-navy: #011B30;
+  --color-navy-800: #022B4B;
+  --color-brass: #B08A4E;
+
   /* Status */
   --color-success: #1E9E6A;
   --color-success-text: #137A50;
@@ -72,6 +80,10 @@
   /* Type scale */
   --text-display-xl: 3.5rem;
   --text-display-xl--line-height: 1.05;
+  --text-hero: clamp(2.25rem, 1.4rem + 3.6vw, 4.25rem);
+  --text-hero--line-height: 1.04;
+  --text-section: clamp(1.625rem, 1.2rem + 1.6vw, 2.5rem);
+  --text-section--line-height: 1.12;
   --text-display: 2.75rem;
   --text-display--line-height: 1.1;
   --text-h1: 2rem;
@@ -220,6 +232,10 @@
   .dark .skeleton-shimmer {
     background-image: linear-gradient(90deg, #16304F 0%, #1C3A5E 50%, #16304F 100%);
   }
+  .eyebrow { font-size: 0.75rem; line-height: 1; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+  .tracking-display { letter-spacing: -0.025em; }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
   .press { transition: transform var(--duration-micro) var(--ease-out); }
   .press:active { transform: scale(0.97); }
 }
@@ -230,4 +246,83 @@
 @media (prefers-reduced-motion: reduce) {
   .p-loader-arc { animation: none; }
   .skeleton-shimmer { animation: none; }
+}
+
+/* ------------------------------------------------------------------
+   Public site motion layer. CSS first: scroll-driven animations where the
+   browser supports them, a tiny IntersectionObserver fallback (site-motion.tsx)
+   elsewhere. Content is always visible without JS; reduced motion turns it all off.
+   ------------------------------------------------------------------ */
+@property --num { syntax: '<integer>'; inherits: false; initial-value: 0; }
+
+@keyframes rise { from { opacity: 0; transform: translate3d(0, 28px, 0); } to { opacity: 1; transform: none; } }
+@keyframes rise-sm { from { opacity: 0; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes scale-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes word-up { from { opacity: 0; transform: translate3d(0, 0.6em, 0) rotate(2deg); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes marquee { to { transform: translate3d(-50%, 0, 0); } }
+@keyframes progress-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes header-solid { to { box-shadow: 0 8px 24px rgb(1 27 48 / 0.08); background-color: rgb(255 255 255 / 0.96); } }
+@keyframes parallax-slow { to { transform: translate3d(0, 18%, 0) scale(1.06); } }
+@keyframes hero-fade { to { opacity: 0.2; transform: translate3d(0, -6%, 0); } }
+@keyframes count-up { from { --num: 0; } }
+@keyframes dock-in { from { transform: translate3d(0, 120%, 0); } to { transform: none; } }
+@keyframes step-light { 0%, 100% { opacity: 0.35; } 35%, 65% { opacity: 1; } }
+@keyframes clip-up { from { clip-path: inset(18% 8% 0 8% round 24px); } to { clip-path: inset(0 0 0 0 round 24px); } }
+@keyframes stack-shrink { to { transform: scale(0.94); filter: brightness(0.9); } }
+@keyframes float-y { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes shine { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgb(37 211 102 / 0.45); } 100% { box-shadow: 0 0 0 14px rgb(37 211 102 / 0); } }
+
+@layer utilities {
+  /* Load-time entrance (hero) */
+  .enter { animation: rise 700ms var(--ease-out) both; animation-delay: calc(var(--d, 0) * 90ms); }
+  .enter-fade { animation: fade-in 900ms var(--ease-out) both; animation-delay: calc(var(--d, 0) * 90ms); }
+  .word { display: inline-block; animation: word-up 800ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms + 80ms); }
+
+  /* Count-up numbers: <span class="count" style="--to: 42"></span> */
+  .count { counter-reset: n var(--num); animation: count-up 1600ms var(--ease-out) both; --num: var(--to); font-variant-numeric: tabular-nums; }
+  .count::after { content: counter(n); }
+
+  .marquee { animation: marquee var(--marquee-dur, 40s) linear infinite; }
+  .marquee-wrap:hover .marquee, .marquee-wrap:focus-within .marquee { animation-play-state: paused; }
+  .float { animation: float-y 6s ease-in-out infinite; }
+  .shine-text { background: linear-gradient(110deg, currentColor 40%, var(--color-brass) 50%, currentColor 60%) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: shine 6s linear infinite; }
+  .wa-pulse { animation: pulse-ring 1.8s var(--ease-out) infinite; }
+
+  /* Hover lift for cards and tiles */
+  .lift { transition: transform 300ms var(--ease-out), box-shadow 300ms var(--ease-out); }
+  .lift:hover, .lift:focus-within { transform: translate3d(0, -4px, 0); box-shadow: 0 18px 40px -12px rgb(1 27 48 / 0.22); }
+
+  /* Scroll reveal fallback: the observer adds .is-in. Without JS nothing is hidden. */
+  .js-motion .reveal:not(.is-in) { opacity: 0; transform: translate3d(0, 28px, 0); }
+  .js-motion .reveal { transition: opacity 700ms var(--ease-out), transform 700ms var(--ease-out); transition-delay: calc(var(--d, 0) * 80ms); }
+}
+
+/* Scroll-driven versions (Chrome, Edge, Safari 26+). These replace the observer path. */
+@supports (animation-timeline: view()) {
+  .js-motion .reveal:not(.is-in), .js-motion .reveal { opacity: 1; transform: none; transition: none; }
+  .reveal { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+  .reveal-scale { animation: scale-in linear both; animation-timeline: view(); animation-range: entry 0% entry 80%; }
+  .reveal-clip { animation: clip-up linear both; animation-timeline: view(); animation-range: entry 0% cover 35%; }
+  .parallax { animation: parallax-slow linear both; animation-timeline: view(); animation-range: exit-crossing 0% exit 100%; }
+  .hero-out { animation: hero-fade linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
+  .scroll-progress { animation: progress-grow linear both; animation-timeline: scroll(root); transform-origin: 0 50%; }
+  .header-scroll { animation: header-solid linear both; animation-timeline: scroll(root); animation-range: 0 120px; }
+  .dock { animation: dock-in linear both; animation-timeline: scroll(root); animation-range: 420px 560px; }
+  .step-light { animation: step-light linear both; animation-timeline: view(); animation-range: cover 10% cover 90%; }
+  .stack-card { animation: stack-shrink linear both; animation-timeline: view(); animation-range: exit-crossing 0% exit-crossing 100%; }
+}
+@supports not (animation-timeline: view()) {
+  .scroll-progress { display: none; }
+  .dock { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter, .enter-fade, .word, .marquee, .float, .shine-text, .wa-pulse, .reveal, .reveal-scale, .reveal-clip, .parallax, .hero-out,
+  .step-light, .stack-card, .count { animation: none !important; opacity: 1 !important; transform: none !important; filter: none !important; clip-path: none !important; }
+  .shine-text { -webkit-text-fill-color: currentColor; background: none; }
+  .count { --num: var(--to); }
+  .js-motion .reveal:not(.is-in) { opacity: 1; transform: none; }
+  .lift:hover, .lift:focus-within { transform: none; }
 }

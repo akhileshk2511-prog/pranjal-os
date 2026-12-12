@@ -221,7 +221,7 @@ export function ContactActions({ code, sticky = false }: { code: string; sticky?
   );
   if (!sticky) return <div className="flex gap-2">{links}</div>;
   return (
-    <nav aria-label="Contact about this property" className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-line bg-white/95 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg backdrop-blur lg:hidden">
+    <nav data-listing-bar aria-label="Contact about this property" className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-line bg-white/95 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg backdrop-blur lg:hidden">
       {links}
     </nav>
   );

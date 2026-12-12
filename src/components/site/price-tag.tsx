@@ -41,7 +41,7 @@ export function PriceTag({ listing, size = 'md', className }: { listing: PriceIn
   const qualifier = !hidden && listing.priceQualifier && listing.priceQualifier !== 'starting_from' ? QUALIFIER[listing.priceQualifier] : null;
   return (
     <div className={cn('tabular-nums', className)}>
-      <p className={cn('font-display font-bold text-crimson-600', size === 'lg' ? 'text-h2' : 'text-h4')}>{priceLabel(listing)}</p>
+      <p className={cn('font-display font-bold tracking-tight text-crimson-600', size === 'lg' ? 'text-h1' : 'text-h3')}>{priceLabel(listing)}</p>
       {(secondary || qualifier) && (
         <p className="text-ui-sm text-slate">
           {secondary}
