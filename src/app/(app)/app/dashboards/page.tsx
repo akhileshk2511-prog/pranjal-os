@@ -1,5 +1,6 @@
-import { ComingSoon } from '@/components/app/coming-soon';
+import { redirect } from 'next/navigation';
 
+// The nav's old Dashboards address: dashboards live at /app/dashboard (M14).
 export default function Page() {
-  return <ComingSoon href="/app/dashboards" />;
+  redirect('/app/dashboard');
 }

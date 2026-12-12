@@ -39,6 +39,12 @@ export async function registerHandlers(boss: PgBoss): Promise<QueueName[]> {
     await workflowTick(); // M11: wake runs whose job was lost, refresh saved segments
     await (await import('@/modules/cms/pages/jobs')).cmsPublishTick(); // M12: scheduled page publishing
     await (await import('@/modules/cms/blog/jobs')).publishDuePosts(); // M12 lane D: scheduled blog posts and guides
+    await (await import('@/modules/rollups')).rollupsTick(); // M14 lane C: dashboard rollups, refreshed when over a minute old
+    await (await import('@/modules/reports/jobs')).reportScheduleTick(); // M14 lane D: queue due scheduled reports
+  });
+  await boss.work<import('@/lib/jobs/queues').QueuePayloads['report.scheduled']>('report.scheduled', fast, async (jobs) => {
+    const { runSchedule } = await import('@/modules/reports/jobs'); // M14 lane D: run as each recipient, send by email and WhatsApp
+    for (const j of jobs) await runSchedule(j.data.orgId, j.data.scheduleId);
   });
   await boss.work('lease.renewal', fast, async () => {
     await leaseRenewalTick(); // M9: 90/60/30 day renewal reminders, expiry
@@ -46,6 +52,7 @@ export async function registerHandlers(boss: PgBoss): Promise<QueueName[]> {
   await boss.work('digest.daily', fast, async () => {
     await digestDaily();
     await (await import('@/modules/bookings/jobs')).financeDaily(); // M10 lane D: raise due demands, overdue interest
+    await (await import('@/modules/portal/owner/weekly')).ownerWeeklyTick(); // M13 lane A: Monday owner listing report on WhatsApp
   });
   await boss.work('telephony.event', { pollingIntervalSeconds: 1, batchSize: 20, localConcurrency: 2, burstWhenBatchFull: true }, telephonyEvent);
   await boss.work('call.insta', fast, callInsta);

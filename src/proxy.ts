@@ -17,6 +17,18 @@ export async function proxy(request: NextRequest) {
     headers.set('x-pathname', pathname + search);
     return NextResponse.next({ request: { headers } });
   }
+  // M13 portals: signed out visitors go straight to the portal sign in (no page render first).
+  if (pathname.startsWith('/portal/') && !pathname.startsWith('/portal/login')) {
+    if (!request.cookies.has('pos_portal')) {
+      const url = request.nextUrl.clone();
+      url.pathname = '/portal/login';
+      url.search = `?next=${encodeURIComponent(pathname + search)}`;
+      return NextResponse.redirect(url);
+    }
+    const headers = new Headers(request.headers);
+    headers.set('x-pathname', pathname + search);
+    return NextResponse.next({ request: { headers } });
+  }
   if (pathname !== '/' && (request.method === 'GET' || request.method === 'HEAD')) {
     const hit = await lookupRedirect(pathname);
     if (hit) {

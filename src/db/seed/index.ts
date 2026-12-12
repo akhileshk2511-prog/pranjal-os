@@ -43,6 +43,9 @@ export async function runSeed(url: string, demoPassword: string) {
     console.log(`marketing seed: ${JSON.stringify(await (await import('./marketing')).seedMarketing(db, core))}`); // M11 lane B: UTM journeys, ad spend, ads consent, audience, conversions, budgets, NPS, referrals (after bookings)
     console.log(`cms seed: ${JSON.stringify(await (await import('./cms')).seedCms(db, core))}`); // M12 lane C: forms, builder pages with versions, redirects
     console.log(`blog seed: ${JSON.stringify(await (await import('./blog')).seedBlog(db, core))}`); // M12 lane D: 8 placeholder posts and guides, categories, blog cover media
+    console.log(`portal seed: ${JSON.stringify(await (await import('./portal')).seedPortal(db, core))}`); // M13 lane A: owner portal users, feedback shared with owners
+    console.log(`portal partners seed: ${JSON.stringify(await (await import('./portal-partners')).seedPortalPartners(db, core))}`); // M13 lane B: partner portal, co-broke listings, registrations, payouts, shortlists
+    await db.execute((await import('drizzle-orm')).sql`select refresh_rollups(0)`); // M14 lane C: dashboards read fresh rollups straight after a seed
     return { templates: templateSeed, messaging: messagingSeed, visits: visitSeed, calls: callSeed, core, users: DEMO_USERS.length, pipelines: Object.keys(pipelines.pipelines).length, pms, requirements, content, leads: leadSeed, campaigns: campaignSeed };
   } finally {
     await client.end();

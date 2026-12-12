@@ -121,7 +121,7 @@ export const NAV: NavGroup[] = [
     id: 'insights',
     label: 'Insights',
     items: [
-      { label: 'Dashboards', href: '/app/dashboards', icon: 'dashboards', module: 'dashboards', milestone: 'M14' },
+      { label: 'Dashboards', href: '/app/dashboard', icon: 'dashboards', module: 'dashboards', milestone: 'M14' },
       { label: 'Reports', href: '/app/reports', icon: 'reports', module: 'reports', milestone: 'M14', goKey: 'r' },
       { label: 'Market insights', href: '/app/insights', icon: 'insights', module: 'reports', milestone: 'M14' },
     ],
