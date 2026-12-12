@@ -14,6 +14,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { hashSecret } from '@/modules/api-keys/service';
 import { toE164 } from '@/modules/leads/capture-schema';
 import { PORTAL_KINDS, type PortalKind } from './token';
+import { devToolsEnabled } from '@/lib/dev-tools';
 
 export const PORTAL_OTP_TTL_MS = 5 * 60_000;
 export const PORTAL_OTP_MAX_ATTEMPTS = 5;
@@ -74,7 +75,7 @@ export async function requestPortalOtp(orgId: string, rawPhone: string, ip: stri
   const byPhone = await rateLimit(`portal-otp:phone:${phone}`, OTP_LIMITS.phone.n, OTP_LIMITS.phone.ms, now);
   if (!byPhone.ok) return { ok: false, error: `Too many codes for this number. Try again in ${Math.ceil(byPhone.retryAfter / 60)} min`, retryAfter: byPhone.retryAfter };
   if (ip) {
-    const ipLimit = process.env.NODE_ENV === 'production' ? OTP_LIMITS.ip.n : 200;
+    const ipLimit = devToolsEnabled() ? 200 : OTP_LIMITS.ip.n;
     const byIp = await rateLimit(`portal-otp:ip:${ip}`, ipLimit, OTP_LIMITS.ip.ms, now);
     if (!byIp.ok) return { ok: false, error: `Too many attempts. Try again in ${Math.ceil(byIp.retryAfter / 60)} min`, retryAfter: byIp.retryAfter };
   }
@@ -98,7 +99,7 @@ export async function requestPortalOtp(orgId: string, rawPhone: string, ip: stri
       kind: 'transactional',
     })
     .catch(() => null);
-  const showCode = !sms.live && process.env.NODE_ENV !== 'production';
+  const showCode = !sms.live && devToolsEnabled();
   return { ok: true, ...(showCode ? { devCode: code } : {}) };
 }
 

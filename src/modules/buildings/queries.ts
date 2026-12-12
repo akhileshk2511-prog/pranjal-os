@@ -1,7 +1,7 @@
 import 'server-only';
-import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { withOrg } from '@/db/client';
-import { buildings, contacts, developers, listings, microMarkets, properties, propertyOwners } from '@/db/schema';
+import { buildings, contacts, developers, listingDocuments, listings, media, microMarkets, properties, propertyOwners } from '@/db/schema';
 import type { Session } from '@/lib/auth/types';
 import { can, scopeWhere } from '@/lib/rbac';
 
@@ -72,7 +72,11 @@ export interface BuildingListing {
   isPublished: boolean;
 }
 export interface BuildingOwner { contactId: string; fullName: string; relation: string; unitLabel: string }
-export interface BuildingDetail { listings: BuildingListing[]; owners: BuildingOwner[] | null }
+export interface BuildingDocument { id: string; kind: string; name: string | null; listingCode: string | null; verified: boolean; expiresAt: string | null }
+export interface BuildingDetail { listings: BuildingListing[]; owners: BuildingOwner[] | null; documents: BuildingDocument[] }
+
+/** Society and title papers that describe the building, not the person (no PAN, Aadhaar or cheques). */
+export const BUILDING_DOC_KINDS = ['oc', 'cc', 'society_noc', 'index_ii', 'title_deed', 'property_tax_receipt', 'rera_certificate'] as const;
 
 /** Data for the building panel's Listings and Owners tabs (loaded lazily when a tab opens). */
 export async function buildingDetail(session: Session, id: string): Promise<BuildingDetail> {
@@ -103,6 +107,22 @@ export async function buildingDetail(session: Session, id: string): Promise<Buil
         unitLabel: [o.wing ? `Wing ${o.wing}` : null, o.floor !== null ? `Floor ${o.floor}` : null, o.bhk ? `${o.bhk} BHK` : o.type].filter(Boolean).join(', '),
       }));
     }
-    return { listings: ls, owners };
+    const docs = await tx
+      .select({ id: listingDocuments.id, kind: listingDocuments.kind, name: media.originalName, listingCode: listings.code, verifiedAt: listingDocuments.verifiedAt, expiresAt: listingDocuments.expiresAt })
+      .from(listingDocuments)
+      .innerJoin(media, eq(media.id, listingDocuments.mediaId))
+      .leftJoin(listings, eq(listings.id, listingDocuments.listingId))
+      .leftJoin(properties, eq(properties.id, listingDocuments.propertyId))
+      .where(
+        and(
+          isNull(listingDocuments.deletedAt),
+          inArray(listingDocuments.kind, [...BUILDING_DOC_KINDS]),
+          or(eq(listings.buildingId, id), eq(properties.buildingId, id)),
+        ),
+      )
+      .orderBy(asc(listingDocuments.kind), desc(listingDocuments.createdAt))
+      .limit(200);
+    const documents = docs.map((d) => ({ id: d.id, kind: d.kind, name: d.name, listingCode: d.listingCode, verified: d.verifiedAt !== null, expiresAt: d.expiresAt ? d.expiresAt.toISOString() : null }));
+    return { listings: ls, owners, documents };
   });
 }

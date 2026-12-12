@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { getSession } from '@/lib/auth';
 import { captureLead } from '@/modules/leads/capture';
+import { devToolsEnabled } from '@/lib/dev-tools';
 
 const Body = z.object({
   name: z.string().trim().min(2).max(120),
@@ -12,7 +13,7 @@ const Body = z.object({
 });
 
 export async function POST(req: Request): Promise<Response> {
-  if (process.env.NODE_ENV === 'production') return new Response('Not found', { status: 404 });
+  if (!devToolsEnabled()) return new Response('Not found', { status: 404 });
   const session = await getSession();
   if (!session) return new Response('Unauthorised', { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));

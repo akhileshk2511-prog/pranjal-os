@@ -371,7 +371,7 @@ export function UsersClient({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{created?.name} has been added</DialogTitle>
-            <DialogDescription>Share this temporary password privately. It is shown only once. Email invites arrive with messaging in M7.</DialogDescription>
+            <DialogDescription>Share this temporary password privately. It is shown only once.</DialogDescription>
           </DialogHeader>
           <div className="flex items-center gap-2 rounded-sm border border-border bg-neutral-50 p-3 dark:bg-surface-raised">
             <UserRound className="size-4 text-fg-muted" aria-hidden />

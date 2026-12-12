@@ -1,5 +1,5 @@
 // Command palette actions and the shortcut catalogue (design-system.md 6.5 and 6.6).
-// Actions route to placeholder pages until each module ships; `href` is replaced by real handlers later.
+// Each action links to its live screen; `perm` hides actions the session cannot use.
 import type { AppModule, PermAction } from '@/lib/auth/types';
 
 export interface PaletteAction {

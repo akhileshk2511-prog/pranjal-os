@@ -2,7 +2,7 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Dialog as DialogPrimitive } from 'radix-ui';
-import { Clock, Zap } from 'lucide-react';
+import { Clock, Sparkles, Zap } from 'lucide-react';
 import {
   Command,
   CommandEmpty,
@@ -42,7 +42,7 @@ function pushRecent(r: Recent) {
   }
 }
 
-/** Cmd/Ctrl+K. Opens instantly (no animation). Records search arrives with M4 (server search + local index). */
+/** Cmd/Ctrl+K. Opens instantly (no animation). Typed text can also be sent to Ask (plain-word record search). */
 export function CommandPalette({
   open,
   onOpenChange,
@@ -59,15 +59,19 @@ export function CommandPalette({
   const recent = React.useMemo(() => (open ? readRecent() : []), [open]);
 
   const actions = PALETTE_ACTIONS.filter((a) => actionIds.includes(a.id));
+  const [query, setQuery] = React.useState('');
+  const canAsk = actionIds.includes('ask');
+  const asked = query.trim().slice(0, 300);
 
   const run = (label: string, href: string) => {
     pushRecent({ label, href });
+    setQuery('');
     onOpenChange(false);
     router.push(href);
   };
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root open={open} onOpenChange={(o) => { if (!o) setQuery(''); onOpenChange(o); }}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-neutral-900/40" />
         <DialogPrimitive.Content
@@ -76,9 +80,17 @@ export function CommandPalette({
         >
           <DialogPrimitive.Title className="sr-only">Command palette</DialogPrimitive.Title>
           <Command loop>
-            <CommandInput placeholder="Search or type a command" autoFocus />
+            <CommandInput placeholder="Search or type a command" autoFocus value={query} onValueChange={setQuery} />
             <CommandList>
-              <CommandEmpty>No results. Record search arrives with Leads in M4.</CommandEmpty>
+              <CommandEmpty>{canAsk ? 'No matching action. Pick Ask below to search records.' : 'No matching action.'}</CommandEmpty>
+              {canAsk && asked ? (
+                <CommandGroup heading="Search records" forceMount>
+                  <CommandItem forceMount value={`ask ${asked}`} onSelect={() => run(`Ask: ${asked}`, `/app/ask?q=${encodeURIComponent(asked)}`)} data-testid="palette-ask">
+                    <Sparkles aria-hidden />
+                    Ask: {asked}
+                  </CommandItem>
+                </CommandGroup>
+              ) : null}
               {recent.length > 0 && (
                 <CommandGroup heading="Recent">
                   {recent.map((r) => (

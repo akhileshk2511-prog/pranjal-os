@@ -45,8 +45,14 @@ test.describe('M12 blog, media and area content', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'MahaRERA explained for home buyers' })).toBeVisible();
     await expect(page.getByText(/Sample post for the demo/).first()).toBeVisible();
 
+    // A scheduled post is not public. Dev answers 404; a production build streams the not-found page on a 200
+    // with robots noindex (Cache Components), so accept either, and the article must not be there.
     const res = await page.goto('/blog/how-new-metro-lines-change-a-home-search');
-    expect(res?.status()).toBe(404);
+    if (res?.status() !== 404) {
+      expect(res?.status()).toBe(200);
+      await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
+    }
+    await expect(page.getByRole('heading', { level: 1, name: /metro lines/i })).toHaveCount(0);
   });
 
   test('content editor writes a post in the editor, publishes it, and it is live with Article JSON-LD', async ({ page }) => {

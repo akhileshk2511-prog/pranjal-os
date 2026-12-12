@@ -1,6 +1,6 @@
 'use client';
 // Grouped task list: Overdue (red), Today, Tomorrow, Upcoming, No date, Done. Complete with a 6 second Undo,
-// snooze presets, one-tap call (tel: link until M6 click-to-call), edit in TaskDialog.
+// snooze presets, one-tap call, edit in TaskDialog.
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';

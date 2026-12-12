@@ -68,7 +68,12 @@ export function QuickActions({ lead, qa }: { lead: LeadRecord; qa: ReturnType<ty
     { key: 'note', label: 'Note', kbd: 'N', Icon: StickyNote, onClick: qa.note },
     { key: 'task', label: 'Task', kbd: 'T', Icon: CheckSquare, onClick: () => qa.setDialog('task') },
     { key: 'visit', label: 'Book visit', kbd: 'V', Icon: CalendarPlus, onClick: () => qa.setDialog('visit'), onWarm: prefetchBooking },
-    { key: 'share', label: 'Share listing', kbd: '', Icon: Send, onClick: () => toast('Share listings from the Matches card for now. One-tap sharing arrives with WhatsApp.') },
+    { key: 'share', label: 'Share listing', kbd: '', Icon: Send, onClick: () => {
+      const el = document.getElementById('lead-matches');
+      if (!el) return void qa.whatsapp();
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      toast('Tick the matches to send, then press Share.');
+    } },
   ];
   return (
     <>
@@ -183,7 +188,7 @@ function TaskDialog({ lead, kind, open, onOpenChange }: { lead: LeadRecord; kind
         <DialogHeader>
           <DialogTitle>{kind === 'visit' ? 'Book a site visit' : 'New task'}</DialogTitle>
           <DialogDescription>
-            {kind === 'visit' ? 'Creates a visit task for the owner. Full visit scheduling with listings comes with the Visits module.' : `For ${lead.contact.fullName}`}
+            {kind === 'visit' ? 'Creates a site visit task for the owner.' : `For ${lead.contact.fullName}`}
           </DialogDescription>
         </DialogHeader>
         <form action={submit} className="space-y-3" data-testid="task-form">

@@ -15,7 +15,7 @@ export interface NavItem {
   icon: IconName;
   /** Module checked with can(session, module, 'view'). Omit for items everyone sees. */
   module?: AppModule;
-  /** Milestone that delivers the screen (placeholder pages say so). */
+  /** Milestone that delivered the screen (internal bookkeeping, not shown). */
   milestone: string;
   /** G then this key navigates here. */
   goKey?: string;

@@ -3,6 +3,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { SESSION_COOKIE } from '@/lib/auth/constants';
 import { lookupRedirect } from '@/modules/cms/redirects/proxy-map';
+import { canonicalListingRedirect } from '@/modules/site/listing-path-map';
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -35,6 +36,13 @@ export async function proxy(request: NextRequest) {
       const target = hit.to.startsWith('https://') ? new URL(hit.to) : new URL(hit.to, request.url);
       if (!target.search && search) target.search = search;
       return NextResponse.redirect(target, hit.code);
+    }
+    // Old or mistyped listing URLs get a real 308 here, not a client-side redirect from a streamed page.
+    const canonical = await canonicalListingRedirect(pathname);
+    if (canonical) {
+      const target = new URL(canonical, request.url);
+      target.search = search;
+      return NextResponse.redirect(target, 308);
     }
   }
   return NextResponse.next();

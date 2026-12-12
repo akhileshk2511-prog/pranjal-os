@@ -2,9 +2,10 @@
 // The shell shows it through useRealtime(`user:${session.userId}`, ...) and Sonner.
 import { getSession } from '@/lib/auth';
 import { enqueue } from '@/lib/jobs';
+import { devToolsEnabled } from '@/lib/dev-tools';
 
 export async function POST(): Promise<Response> {
-  if (process.env.NODE_ENV === 'production') return new Response('Not found', { status: 404 });
+  if (!devToolsEnabled()) return new Response('Not found', { status: 404 });
   const session = await getSession();
   if (!session) return new Response('Unauthorised', { status: 401 });
   const jobId = await enqueue('system.ping', { orgId: session.orgId, userId: session.userId, sentAt: Date.now() });

@@ -62,12 +62,13 @@ test('agent creates a rent listing with 3 photos, reorders, sets the cover and p
 
   // Reorder with the keyboard: move the third photo to the front.
   const before = await mediaIds(page);
-  const third = page.getByTestId('photo-handle').nth(2);
+  const third = page.getByTestId('photo-handle').filter({ visible: true }).nth(2);
   await third.focus();
-  await page.keyboard.press('Space');
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('Space');
+  // dnd-kit's keyboard sensor needs a frame between steps; a production build is fast enough to outrun it.
+  for (const key of ['Space', 'ArrowLeft', 'ArrowLeft', 'Space']) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(150);
+  }
   await expect.poll(() => mediaIds(page)).toEqual([before[2], before[0], before[1]]);
 
   // Make the (new) second photo the cover.

@@ -87,7 +87,7 @@ export function OrgForm({ profile, canEdit }: { profile: OrgProfile; canEdit: bo
             <div className="flex h-16 items-center rounded-sm border border-border bg-white px-3">
               <Image src="/brand/PranjalProperties_logo_full.png" alt="Pranjal Properties logo" width={150} height={50} className="h-10 w-auto" />
             </div>
-            <span className="text-caption text-fg-muted">Logo upload arrives with the media library in M12.</span>
+            <span className="text-caption text-fg-muted">The approved brand logo file is used everywhere and is not edited here.</span>
           </div>
         </CardContent>
       </Card>

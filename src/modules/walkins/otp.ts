@@ -7,6 +7,7 @@ import { withOrg } from '@/db/client';
 import { otpChallenges } from '@/db/schema';
 import { hashSecret } from '@/modules/api-keys/service';
 import { toE164 } from '@/modules/leads/capture-schema';
+import { devToolsEnabled } from '@/lib/dev-tools';
 
 export const OTP_TTL_MS = 5 * 60_000;
 export const OTP_MAX_ATTEMPTS = 5;
@@ -26,7 +27,7 @@ export async function requestVisitorOtp(orgId: string, phone: string): Promise<{
   );
   const live = process.env.LIVE_MODE === 'true';
   if (!live) console.info(`[walkins] mock OTP for ${e164.slice(0, 5)}*****: ${code}`);
-  return { ok: true, ...(!live && process.env.NODE_ENV !== 'production' ? { devCode: code } : {}) };
+  return { ok: true, ...(!live && devToolsEnabled() ? { devCode: code } : {}) };
 }
 
 export async function verifyVisitorOtp(orgId: string, phone: string, code: string): Promise<boolean> {
