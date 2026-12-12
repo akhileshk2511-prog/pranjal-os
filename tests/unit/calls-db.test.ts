@@ -159,6 +159,27 @@ run('calls and calling lists in the database', () => {
     expect(act2!.body).toBe('Wants a 2 BHK in Lokhandwala');
   });
 
+  it('an end event with talk time completes the call even when it is processed before the answered event', async () => {
+    const p = phone(7);
+    const { leadId } = await newLead(p, 'caller');
+    const { startCall } = await import('@/modules/calls/actions');
+    current.session = sessionAs('caller');
+    const res = await startCall({ leadId });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const { processTelephonyEvent } = await import('@/modules/calls/processor');
+    const events = enqueued.splice(0).filter((e) => e.name === 'telephony.event').map((e) => e.payload.event!);
+    const order = ['call.ringing', 'call.ended', 'call.answered', 'recording.ready'];
+    events.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
+    for (const ev of events) await processTelephonyEvent(ev);
+    const [call] = await owner`select status, answered_at, talk_seconds from calls where id = ${res.data.callId}`;
+    expect(call!.status).toBe('completed');
+    expect(call!.answered_at).not.toBeNull();
+    expect(Number(call!.talk_seconds)).toBeGreaterThan(0);
+    const [lead] = await owner`select first_contacted_at from leads where id = ${leadId}`;
+    expect(lead!.first_contacted_at).not.toBeNull();
+  });
+
   it('first contact is not set when nobody answers', async () => {
     const p = phone(2, 0);
     const { leadId } = await newLead(p, 'caller');

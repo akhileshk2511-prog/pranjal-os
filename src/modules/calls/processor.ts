@@ -73,13 +73,17 @@ export async function processTelephonyEvent(event: TelephonyEvent): Promise<Proc
 }
 
 async function applyStatusEvent(tx: Tx, call: CallRow, event: TelephonyEvent, after: (() => Promise<void>)[]): Promise<ProcessResult> {
-  const answered = !!call.answeredAt || event.type === 'call.answered';
-  const next = nextStatus(call.status, event, !!call.answeredAt);
+  // An end event that reports talk time proves the call was answered, even if the answered event is still in
+  // flight (events for one call can be processed out of order under load).
+  const talkedInEnd = event.type === 'call.ended' && (event.talkSeconds ?? 0) > 0;
+  const answered = !!call.answeredAt || event.type === 'call.answered' || talkedInEnd;
+  const next = nextStatus(call.status, event, !!call.answeredAt || talkedInEnd);
   if (!next) return { callId: call.id, status: call.status, applied: false };
   const at = new Date(event.at);
   const patch: Partial<typeof calls.$inferInsert> = { status: next };
   if (!call.startedAt) patch.startedAt = at;
   if (event.type === 'call.answered') patch.answeredAt = at;
+  else if (talkedInEnd && !call.answeredAt) patch.answeredAt = new Date(at.getTime() - (event.talkSeconds ?? 0) * 1000);
   if (isTerminal(next)) {
     patch.endedAt = at;
     const started = call.startedAt ?? at;
@@ -90,7 +94,7 @@ async function applyStatusEvent(tx: Tx, call: CallRow, event: TelephonyEvent, af
   const merged: CallRow = { ...call, ...(patch as Partial<CallRow>) };
 
   // First connected call stops the first-contact SLA clock.
-  if (next === 'in_progress' && call.leadId) await markFirstContact(tx, call.leadId, at);
+  if (call.leadId && (next === 'in_progress' || (talkedInEnd && !call.answeredAt))) await markFirstContact(tx, call.leadId, patch.answeredAt ?? at);
 
   if (isTerminal(next)) {
     const item = await upsertCallActivity(tx, merged);
