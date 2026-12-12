@@ -16,8 +16,8 @@ export function RentVsBuyCalculator() {
   const [maint, setMaint] = React.useState(8_000);
   const r = rentVsBuy({ price, downPayment: down, annualRatePct: rate, tenureMonths: 240, monthlyRent: rent, rentEscalationPct: esc, appreciationPct: appr, investmentReturnPct: ret, maintenancePerMonth: maint, years });
   return (
-    <section aria-labelledby="rb-h" className="rounded-2xl border border-line bg-white p-5">
-      <h2 id="rb-h" className="font-display text-lg font-bold text-ink">Rent or buy?</h2>
+    <section aria-labelledby="rb-h" className="rounded-3xl bg-white p-6 shadow-[0_30px_80px_-40px_rgb(1_27_48/0.3)] ring-1 ring-sand-line sm:p-8">
+      <h2 id="rb-h" className="font-display text-h2 font-bold tracking-display text-ink">Rent or buy?</h2>
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
         <NumberField id="rb-price" label="Home price" prefix="₹" value={price} onChange={setPrice} step={100000} hint={rsCompact(price)} />
         <NumberField id="rb-down" label="Down payment" prefix="₹" value={down} onChange={setDown} step={100000} hint={rsCompact(down)} />

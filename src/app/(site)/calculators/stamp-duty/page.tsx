@@ -16,12 +16,13 @@ export const metadata: Metadata = {
 export default function Page() {
   const crumbs = [{ name: 'Home', path: '/' }, { name: 'Calculators', path: '/calculators' }, { name: 'Mumbai stamp duty and registration calculator', path: '/calculators/stamp-duty' }];
   return (
-    <ContentPage crumbs={crumbs} title="Mumbai stamp duty and registration calculator" intro="Estimate what to budget on top of the agreement value when you buy a home in Mumbai." jsonLd={FAQS.length ? [faqJsonLd(FAQS)] : []}>
+    <ContentPage crumbs={crumbs} eyebrow="Calculator" title="Mumbai stamp duty and registration calculator" intro="Estimate what to budget on top of the agreement value when you buy a home in Mumbai." jsonLd={FAQS.length ? [faqJsonLd(FAQS)] : []}>
       <StampDutyCalculator />
       <RateSources />
       {FAQS.length ? (
-        <section aria-labelledby="faq-h" className="mt-10">
-          <h2 id="faq-h" className="font-display text-h3 font-bold text-ink">Questions people ask</h2>
+        <section aria-labelledby="faq-h" className="reveal mt-16">
+          <p className="eyebrow text-crimson-600">FAQ</p>
+          <h2 id="faq-h" className="mt-3 font-display text-section font-bold tracking-display text-ink">Questions people ask</h2>
           <div className="mt-4"><FaqList faqs={FAQS} /></div>
         </section>
       ) : null}

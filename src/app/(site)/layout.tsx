@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { SiteTracking } from '@/components/site/consent';
 import { ActionDock } from '@/components/site/action-dock';
 import { SiteFooter } from '@/components/site/site-footer';
@@ -35,7 +36,9 @@ export default async function SiteLayout({ children }: LayoutProps<'/'>) {
       </main>
       <SiteFooter org={org} {...(menus.footer ? { columns: menus.footer } : {})} />
       <ActionDock org={org} />
-      <SiteMotion />
+      <Suspense fallback={null}>
+        <SiteMotion />
+      </Suspense>
       <SiteTracking />
     </div>
   );

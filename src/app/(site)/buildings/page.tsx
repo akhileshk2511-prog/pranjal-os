@@ -26,23 +26,25 @@ export default async function BuildingsIndex() {
       title="Buildings and societies"
       intro={<p>Facts, amenities and the homes we have available in each building. Live counts update as listings change.</p>}
       jsonLd={[itemListJsonLd(buildings.map((b) => ({ href: `/buildings/${b.slug}`, name: b.name })), 'Buildings')]}
+      wide
     >
       {buildings.length === 0 ? <p className="text-slate">Building guides are on their way.</p> : null}
-      <div className="space-y-10">
+      <div className="space-y-14">
         {[...groups.values()].map((g) => (
-          <section key={g.slug} aria-labelledby={`b-${g.slug}`}>
-            <h2 id={`b-${g.slug}`} className="font-display text-h3 font-bold text-ink">
-              <Link href={`/areas/${g.slug}`} className="hover:text-brand-600">{g.name}</Link>
+          <section key={g.slug} aria-labelledby={`b-${g.slug}`} className="reveal">
+            <h2 id={`b-${g.slug}`} className="flex items-center gap-3 font-display text-h2 font-bold tracking-display text-ink">
+              <Link href={`/areas/${g.slug}`} className="hover:text-crimson-600">{g.name}</Link>
+              <span className="rounded-full bg-sand px-3 py-1 font-sans text-caption font-semibold text-slate tabular-nums">{g.items.length}</span>
             </h2>
             <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {g.items.map((b) => (
                 <li key={b.slug}>
-                  <Link href={`/buildings/${b.slug}`} className="block h-full rounded-2xl border border-line p-4 hover:border-brand-600" data-testid="building-card">
-                    <span className="block font-semibold text-ink">{b.name}</span>
+                  <Link href={`/buildings/${b.slug}`} className="lift group flex h-full flex-col rounded-3xl bg-white p-5 ring-1 ring-sand-line" data-testid="building-card">
+                    <span className="block font-display text-h4 font-bold text-ink group-hover:text-crimson-600">{b.name}</span>
                     <span className="mt-1 block text-ui-sm text-slate">
                       {[b.totalFloors ? `${b.totalFloors} floors` : null, b.yearBuilt ? `built ${b.yearBuilt}` : null].filter(Boolean).join(', ') || 'Details being added'}
                     </span>
-                    <span className="mt-2 block text-ui-sm font-medium text-brand-700">{b.liveListings} {b.liveListings === 1 ? 'home' : 'homes'} available</span>
+                    <span className="mt-4 inline-flex w-fit rounded-full bg-sand px-3 py-1 text-ui-sm font-semibold text-ink">{b.liveListings} {b.liveListings === 1 ? 'home' : 'homes'} available</span>
                   </Link>
                 </li>
               ))}

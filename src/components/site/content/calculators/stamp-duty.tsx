@@ -24,8 +24,8 @@ export function StampDutyCalculator({ price, compact }: StampDutyCalculatorProps
   const [buyer, setBuyer] = React.useState<BuyerProfile>('man');
   const r = React.useMemo(() => stampDuty({ agreementValue: value, readyReckonerValue: rr || undefined, buyer }), [value, rr, buyer]);
   return (
-    <section aria-labelledby="sd-h" className="rounded-2xl border border-line bg-white p-5">
-      <h2 id="sd-h" className="font-display text-lg font-bold text-ink">Stamp duty and registration (Mumbai)</h2>
+    <section aria-labelledby="sd-h" className="rounded-3xl bg-white p-6 shadow-[0_30px_80px_-40px_rgb(1_27_48/0.3)] ring-1 ring-sand-line sm:p-8">
+      <h2 id="sd-h" className="font-display text-h2 font-bold tracking-display text-ink">Stamp duty and registration (Mumbai)</h2>
       <div className={`mt-4 grid gap-4 ${compact ? '' : 'sm:grid-cols-2'}`}>
         <NumberField id="sd-value" label="Agreement value" prefix="₹" value={value} onChange={setValue} step={100000} hint={rsCompact(value)} />
         {!compact ? (
@@ -36,7 +36,7 @@ export function StampDutyCalculator({ price, compact }: StampDutyCalculatorProps
         <legend className="text-sm font-medium text-ink">Buyer</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {BUYERS.map((b) => (
-            <label key={b.value} className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm ${buyer === b.value ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-line text-ink'}`}>
+            <label key={b.value} className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm ${buyer === b.value ? 'border-navy bg-navy text-white' : 'border-sand-line text-ink hover:bg-sand'}`}>
               <input type="radio" name="sd-buyer" value={b.value} checked={buyer === b.value} onChange={() => setBuyer(b.value)} className="sr-only" />
               {b.label}
             </label>

@@ -12,8 +12,8 @@ export function AffordabilityCalculator() {
   const [years, setYears] = React.useState(20);
   const r = affordability({ monthlyIncome: income, existingEmis: emis, downPayment: down, annualRatePct: rate, tenureMonths: years * 12 });
   return (
-    <section aria-labelledby="af-h" className="rounded-2xl border border-line bg-white p-5">
-      <h2 id="af-h" className="font-display text-lg font-bold text-ink">How much home can I afford?</h2>
+    <section aria-labelledby="af-h" className="rounded-3xl bg-white p-6 shadow-[0_30px_80px_-40px_rgb(1_27_48/0.3)] ring-1 ring-sand-line sm:p-8">
+      <h2 id="af-h" className="font-display text-h2 font-bold tracking-display text-ink">How much home can I afford?</h2>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <NumberField id="af-income" label="Net monthly household income" prefix="₹" value={income} onChange={setIncome} step={10000} />
         <NumberField id="af-emis" label="Existing EMIs per month" prefix="₹" value={emis} onChange={setEmis} step={1000} />

@@ -8,28 +8,28 @@ export function BandsTable({ bands, kind, asOf, caption }: { bands: Band[]; kind
   }
   const fmt = (p: number) => (kind === 'rent' ? formatRent(p) : formatINRCompact(p));
   return (
-    <div className="overflow-x-auto rounded-2xl border border-line">
+    <div className="overflow-x-auto rounded-3xl bg-white ring-1 ring-sand-line">
       <table className="w-full text-left tabular-nums">
-        <caption className="px-4 pt-3 text-left text-ui-sm text-slate">
+        <caption className="caption-bottom px-5 py-4 text-left text-ui-sm text-slate">
           {caption}. Based on Pranjal listings live on {formatDate(asOf)}.
         </caption>
-        <thead className="text-ui-sm text-slate">
+        <thead className="bg-ivory text-ui-sm text-slate">
           <tr>
-            <th scope="col" className="px-4 py-2 font-medium">Size</th>
-            <th scope="col" className="px-4 py-2 font-medium">Range</th>
-            <th scope="col" className="px-4 py-2 font-medium">Typical</th>
-            {kind === 'sale' ? <th scope="col" className="px-4 py-2 font-medium">Per sq ft (carpet)</th> : null}
-            <th scope="col" className="px-4 py-2 font-medium">Homes</th>
+            <th scope="col" className="eyebrow px-5 py-4 font-bold">Size</th>
+            <th scope="col" className="eyebrow px-5 py-4 font-bold">Range</th>
+            <th scope="col" className="eyebrow px-5 py-4 font-bold">Typical</th>
+            {kind === 'sale' ? <th scope="col" className="eyebrow px-5 py-4 font-bold">Per sq ft (carpet)</th> : null}
+            <th scope="col" className="eyebrow px-5 py-4 font-bold">Homes</th>
           </tr>
         </thead>
         <tbody>
           {bands.map((b) => (
-            <tr key={b.bhk} className="border-t border-line">
-              <th scope="row" className="px-4 py-3 font-medium text-ink">{b.bhk >= 5 ? '5+ BHK' : `${b.bhk} BHK`}</th>
-              <td className="px-4 py-3">{fmt(b.minPaise)} to {fmt(b.maxPaise)}</td>
-              <td className="px-4 py-3 font-semibold text-ink">{fmt(b.medianPaise)}</td>
-              {kind === 'sale' ? <td className="px-4 py-3">{b.medianPerSqftPaise ? formatPerSqft(b.medianPerSqftPaise) : 'n/a'}</td> : null}
-              <td className="px-4 py-3">{b.count}</td>
+            <tr key={b.bhk} className="border-t border-sand-line transition-colors hover:bg-ivory/60">
+              <th scope="row" className="px-5 py-4 font-display font-semibold text-ink">{b.bhk >= 5 ? '5+ BHK' : `${b.bhk} BHK`}</th>
+              <td className="px-5 py-4">{fmt(b.minPaise)} to {fmt(b.maxPaise)}</td>
+              <td className="px-5 py-4 font-display text-body font-bold text-crimson-600">{fmt(b.medianPaise)}</td>
+              {kind === 'sale' ? <td className="px-5 py-4">{b.medianPerSqftPaise ? formatPerSqft(b.medianPerSqftPaise) : 'n/a'}</td> : null}
+              <td className="px-5 py-4">{b.count}</td>
             </tr>
           ))}
         </tbody>

@@ -21,7 +21,7 @@ function subscribe(cb: () => void) {
 }
 
 const btn =
-  'inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-white px-3 text-ui-sm font-semibold text-ink hover:bg-neutral-50 focus-visible:shadow-focus focus-visible:outline-none';
+  'press inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-4 text-ui-sm font-semibold text-ink ring-1 ring-sand-line transition-colors hover:bg-ivory focus-visible:shadow-focus focus-visible:outline-none aria-pressed:bg-crimson-50 aria-pressed:ring-crimson-100';
 
 export function ShareSave({ code, title, url }: { code: string; title: string; url: string }) {
   const raw = useSyncExternalStore(subscribe, readSaved, () => '[]');

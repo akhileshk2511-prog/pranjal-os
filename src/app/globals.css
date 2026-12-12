@@ -326,3 +326,8 @@
   .js-motion .reveal:not(.is-in) { opacity: 1; transform: none; }
   .lift:hover, .lift:focus-within { transform: none; }
 }
+
+/* Area map dots: soft breathing glow */
+@keyframes area-pulse { 0%, 100% { opacity: 0.35; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1.15); } }
+.area-pulse { transform-box: fill-box; transform-origin: center; animation: area-pulse 3.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .area-pulse { animation: none; } }

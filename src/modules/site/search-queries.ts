@@ -8,7 +8,7 @@ import { tags } from '@/lib/cache/tags';
 import { publicMediaUrl } from '@/integrations/storage';
 import { siteOrgId } from './org';
 import { BUDGETS, budgetPurpose, PAGE_SIZE, TYPES, type Locality, type Purpose, type SearchState } from './taxonomy';
-import type { CardListing, LocalityCount, SearchResult } from './types';
+import type { CardImage, CardListing, LocalityCount, SearchResult } from './types';
 import { listingPath } from './urls';
 
 export const PUBLIC_STATUSES = ['available', 'on_hold', 'under_offer'] as const;
@@ -312,6 +312,24 @@ export async function allLocalityCounts(): Promise<{ slug: string; name: string;
     return (rows as unknown as Row[]).map((r) => ({
       slug: r.slug as string, name: r.name as string, rent: r.rent as number, buy: r.buy as number, commercial: r.commercial as number,
     }));
+  });
+}
+
+/** One cover photo per micro-market (its best listing's cover), for the home page area tiles. */
+export async function localityCovers(): Promise<Record<string, CardImage>> {
+  'use cache';
+  cacheLife('hours');
+  cacheTag('site:home');
+  tagAllListingReads();
+  const orgId = await siteOrgId();
+  return withOrg({ orgId }, async (tx) => {
+    const rows = await tx.execute(sql`
+      select distinct on (mm.slug) ${cardSelect} ${cardFrom}
+      where ${baseWhere} and img.storage_key is not null
+      order by mm.slug, l.featured desc, l.verified_at desc nulls last, l.published_at desc nulls last`);
+    const out: Record<string, CardImage> = {};
+    for (const c of (rows as unknown as Row[]).map(toCard)) if (c.image) out[c.localitySlug] = c.image;
+    return out;
   });
 }
 

@@ -38,9 +38,9 @@ function nextDays(today: string, n = 7): { value: string; day: string; date: str
 }
 
 const chip =
-  'relative flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-md border border-line px-3 py-1.5 text-ui-sm text-ink hover:bg-neutral-50 has-[:checked]:border-primary has-[:checked]:bg-brand-50 has-[:checked]:text-primary has-[:focus-visible]:shadow-focus';
+  'relative flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-2xl bg-ivory px-3 py-1.5 text-ui-sm text-ink ring-1 ring-sand-line transition-all duration-200 hover:bg-sand has-[:checked]:bg-navy has-[:checked]:text-white has-[:checked]:ring-navy has-[:focus-visible]:shadow-focus';
 const input =
-  'mt-1 block min-h-11 w-full rounded-md border border-line bg-white px-3 text-body text-ink placeholder:text-slate focus-visible:border-primary focus-visible:shadow-focus focus-visible:outline-none aria-[invalid=true]:border-crimson-600';
+  'mt-1 block min-h-12 w-full rounded-xl border border-sand-line bg-white px-3.5 text-body text-ink transition-colors placeholder:text-slate hover:border-neutral-300 focus-visible:border-navy focus-visible:shadow-focus focus-visible:outline-none aria-[invalid=true]:border-crimson-600';
 
 export function VisitEnquiry({ code, title, pageUrl }: { code: string; title: string; pageUrl: string }) {
   const [state, action, pending] = useActionState<EnquiryState, FormData>(submitEnquiry, { status: 'idle' });
@@ -56,7 +56,7 @@ export function VisitEnquiry({ code, title, pageUrl }: { code: string; title: st
 
   if (state.status === 'ok') {
     return (
-      <div role="status" className="rounded-lg border border-line bg-brand-50 p-5" data-testid="enquiry-success">
+      <div role="status" className="rounded-2xl bg-[#137A50]/10 p-5 ring-1 ring-[#137A50]/20" data-testid="enquiry-success">
         <p className="font-display text-h4 font-semibold text-ink">Request received</p>
         <p className="mt-1 text-body text-ink">{state.message}</p>
         {state.leadCode && <p className="mt-2 text-ui-sm text-slate">Your reference: {state.leadCode}</p>}
@@ -102,7 +102,7 @@ export function VisitEnquiry({ code, title, pageUrl }: { code: string; title: st
           </fieldset>
           <fieldset className="min-w-0">
             <legend className="text-ui-sm font-semibold text-ink">Pick a time</legend>
-            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="mt-2 grid grid-cols-2 gap-2">
               {SLOTS.map((s, i) => (
                 <label key={s.id} className={chip}>
                   <input type="radio" name="slot" value={s.id} defaultChecked={i === 0} className="sr-only" />
@@ -129,7 +129,7 @@ export function VisitEnquiry({ code, title, pageUrl }: { code: string; title: st
         <label className="block text-ui-sm font-semibold text-ink">
           Mobile number
           <span className="mt-1 flex">
-            <span className="inline-flex min-h-11 items-center rounded-l-md border border-r-0 border-line bg-neutral-50 px-3 font-normal text-slate">+91</span>
+            <span className="inline-flex min-h-12 items-center rounded-l-xl border border-r-0 border-sand-line bg-ivory px-3 font-normal text-slate">+91</span>
             <input
               name="phone"
               type="tel"
@@ -185,7 +185,7 @@ export function VisitEnquiry({ code, title, pageUrl }: { code: string; title: st
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex min-h-12 w-full items-center justify-center rounded-md bg-primary px-5 text-body font-semibold text-white hover:bg-brand-700 focus-visible:shadow-focus focus-visible:outline-none disabled:opacity-70"
+        className="press inline-flex min-h-13 w-full items-center justify-center rounded-full bg-crimson-600 px-5 py-3.5 text-body font-bold text-white transition-colors hover:bg-crimson-700 focus-visible:shadow-focus focus-visible:outline-none disabled:opacity-70"
       >
         {pending ? 'Sending' : kind === 'visit_request' ? 'Request this visit' : kind === 'callback' ? 'Request a call back' : 'Send enquiry'}
       </button>

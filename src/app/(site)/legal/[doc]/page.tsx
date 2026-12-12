@@ -27,11 +27,11 @@ export default async function LegalPage(props: PageProps<'/legal/[doc]'>) {
       jsonLd={[{ '@context': 'https://schema.org', '@type': 'WebPage', name: d.title, url: siteUrl(`/legal/${d.slug}`) }]}
     >
       <DraftNote>Draft, needs legal review. Text in [brackets] is to be confirmed before this site goes live.</DraftNote>
-      <div className="mt-6">
+      <div className="mt-10 max-w-3xl">
         {d.sections.map((s) => (
           <Section key={s.heading} title={s.heading}>
             {s.paragraphs.map((p) => <p key={p}>{p}</p>)}
-            {s.bullets ? <ul className="list-disc space-y-1 pl-5">{s.bullets.map((b) => <li key={b}>{b}</li>)}</ul> : null}
+            {s.bullets ? <ul className="list-disc space-y-2 pl-5 marker:text-crimson-600">{s.bullets.map((b) => <li key={b}>{b}</li>)}</ul> : null}
           </Section>
         ))}
       </div>

@@ -41,12 +41,15 @@ const LISTS: { id: string; title: string; items: string[] }[] = [
 export default function Page() {
   const crumbs = [{ name: 'Home', path: '/' }, { name: 'Calculators', path: '/calculators' }, { name: 'Document checklist', path: '/calculators/documents' }];
   return (
-    <ContentPage crumbs={crumbs} title="Property document checklist" intro="A practical list to keep ready. Requirements vary by society, bank and transaction, so check with your lawyer.">
+    <ContentPage crumbs={crumbs} eyebrow="Checklist" title="Property document checklist" intro="A practical list to keep ready. Requirements vary by society, bank and transaction, so check with your lawyer.">
       {LISTS.map((l) => (
         <Section key={l.id} id={l.id} title={l.title}>
-          <ul className="space-y-2">
+          <ul className="grid gap-2 sm:grid-cols-2">
             {l.items.map((i) => (
-              <li key={i} className="flex gap-3"><span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-brand-600" /><span>{i}</span></li>
+              <li key={i} className="flex gap-3 rounded-2xl bg-ivory p-4 text-ui ring-1 ring-sand-line">
+                <svg viewBox="0 0 24 24" aria-hidden className="mt-0.5 size-5 shrink-0 text-success-text" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4.5 4.5L19 7" /></svg>
+                <span>{i}</span>
+              </li>
             ))}
           </ul>
         </Section>

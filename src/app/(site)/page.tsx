@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
+import { AreaExplorer } from '@/components/site/home/area-explorer';
 import { ListingCard, ListingGrid, ListingRail, WhatsAppIcon } from '@/components/site/listing-card';
 import { JsonLd } from '@/components/site/json-ld';
 import { SearchForm } from '@/components/site/search-form';
 import { PhoneIcon, waHref } from '@/components/site/site-header';
 import { formatCount } from '@/lib/format';
 import { getSiteOrg } from '@/modules/site/org';
-import { allLocalityCounts, featuredListings, latestRentals, newProjectListings, publicLocalities } from '@/modules/site/search-queries';
+import { allLocalityCounts, featuredListings, latestRentals, localityCovers, newProjectListings, publicLocalities } from '@/modules/site/search-queries';
 import { organisationJsonLd, websiteJsonLd } from '@/modules/site/seo';
 import { siteUrl } from '@/modules/site/urls';
 
@@ -72,8 +73,8 @@ const STEPS = [
 ];
 
 export default async function HomePage() {
-  const [org, localities, featured, areas, rentals, projects] = await Promise.all([
-    getSiteOrg(), publicLocalities(), featuredListings(8), allLocalityCounts(), latestRentals(8), newProjectListings(6),
+  const [org, localities, featured, areas, rentals, projects, covers] = await Promise.all([
+    getSiteOrg(), publicLocalities(), featuredListings(8), allLocalityCounts(), latestRentals(8), newProjectListings(6), localityCovers(),
   ]);
   const wa = org.whatsapp ? waHref(org.whatsapp) : null;
   const totals = areas.reduce((t, a) => ({ rent: t.rent + a.rent, buy: t.buy + a.buy, commercial: t.commercial + a.commercial }), { rent: 0, buy: 0, commercial: 0 });
@@ -189,50 +190,8 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      {/* Browse by area: bento grid, the busiest areas get the big tiles. */}
-      {topAreas.length ? (
-        <section aria-labelledby="areas" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-          <SectionHead id="areas" eyebrow="Neighbourhoods" title="Every corner of Andheri West, and beyond" action={<MoreLink href="/areas">All areas</MoreLink>} />
-          <ul className="grid auto-rows-[minmax(150px,auto)] grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {topAreas.slice(0, 9).map((a, i) => {
-              const big = i === 0;
-              return (
-                <li
-                  key={a.slug}
-                  className={`reveal-scale ${big ? 'col-span-2 row-span-2' : ''}`}
-                  style={{ '--d': i % 4 } as CSSVars}
-                >
-                  <Link
-                    href={`/areas/${a.slug}`}
-                    className={`group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl p-5 transition-all duration-500 sm:p-6 ${big ? 'bg-navy text-white' : 'bg-sand text-ink hover:bg-navy hover:text-white'}`}
-                  >
-                    {big ? (
-                      <span aria-hidden className="absolute inset-0">
-                        <Image src="/stock/exterior-tower.webp" alt="" fill quality={60} sizes="(min-width: 1024px) 620px, 100vw" className="object-cover opacity-60 transition-transform duration-700 group-hover:scale-105" />
-                        <span className="absolute inset-0 bg-gradient-to-t from-navy via-navy/50 to-navy/10" />
-                      </span>
-                    ) : null}
-                    <span className="relative flex items-start justify-between gap-3">
-                      <span>
-                        {big ? <span className="eyebrow mb-2 block text-white/70">Most homes right now</span> : null}
-                        <span className={`font-display font-bold tracking-display ${big ? 'text-section' : 'text-h2'}`}>{a.name}</span>
-                      </span>
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/15 transition-transform duration-500 group-hover:-rotate-45">
-                        <Arrow />
-                      </span>
-                    </span>
-                    <span className="relative mt-6 flex flex-wrap gap-2 text-ui-sm">
-                      {a.rent ? <span className="rounded-full bg-white/80 px-3 py-1 font-semibold text-ink">{formatCount(a.rent)} to rent</span> : null}
-                      {a.buy ? <span className="rounded-full bg-white/80 px-3 py-1 font-semibold text-ink">{formatCount(a.buy)} to buy</span> : null}
-                      {a.commercial ? <span className="rounded-full bg-white/80 px-3 py-1 font-semibold text-ink">{formatCount(a.commercial)} commercial</span> : null}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ) : null}
+      {/* Browse by area: interactive schematic map beside photo tiles of the busiest areas. */}
+      {topAreas.length ? <AreaExplorer areas={topAreas} covers={covers} /> : null}
 
       {/* How it works: sticky heading, steps light up as they pass the middle of the screen. */}
       <section aria-labelledby="how" className="bg-ivory">
