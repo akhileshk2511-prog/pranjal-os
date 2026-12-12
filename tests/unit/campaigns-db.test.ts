@@ -1,6 +1,7 @@
 // Campaign resolution and attribution against the demo database: tracking number, email and SMS keyword lookups
 // (cross-org, owner connection), then captureLead with utm_campaign equal to the campaign code lands an attributed
 // lead. Creates its own campaign with unique codes and fake +91 90000 7XXXX numbers, and removes its rows after.
+import { purgeLeads } from '../helpers/purge-leads';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -44,13 +45,9 @@ run('campaign resolution and attribution', () => {
   afterAll(async () => {
     const db = ownerDb();
     if (leadIds.length) {
-      const ids = sql.join(leadIds.map((id) => sql`${id}::uuid`), sql`, `);
-      await db.execute(sql`delete from activities where lead_id in (${ids})`);
-      await db.execute(sql`delete from utm_touches where lead_id in (${ids})`);
-      await db.execute(sql`delete from lead_enquiries where lead_id in (${ids})`);
-      await db.execute(sql`delete from assignment_log where lead_id in (${ids})`);
-      await db.execute(sql`delete from stage_history where lead_id in (${ids})`);
-      await db.execute(sql`delete from leads where id in (${ids})`);
+      const pg = (await import('postgres')).default(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+      await purgeLeads(pg, leadIds);
+      await pg.end();
     }
     if (contactIds.length) {
       const ids = sql.join(contactIds.map((id) => sql`${id}::uuid`), sql`, `);
