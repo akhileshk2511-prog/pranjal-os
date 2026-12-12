@@ -31,7 +31,7 @@ interface SeedPost {
 const POSTS: SeedPost[] = [
   {
     kind: 'blog', slug: 'before-you-pay-a-token-for-a-rental', title: 'Before you pay a token for a rental flat', category: 'Renting', status: 'published', daysAgo: 21,
-    excerpt: 'A short checklist to run through before any money changes hands on a rental in Mumbai.', cover: 'placeholder-01-living.jpg', related: 'rent', areas: ['andheri-west', 'lokhandwala'],
+    excerpt: 'A short checklist to run through before any money changes hands on a rental in Mumbai.', cover: 'placeholder-01-living.webp', related: 'rent', areas: ['andheri-west', 'lokhandwala'],
     body: `## Check who you are paying
 Ask to see the owner's ID and a recent electricity bill or society maintenance receipt in the same name. If someone else is collecting money for the owner, ask for the owner's written authority.
 
@@ -47,7 +47,7 @@ Ask for the draft leave and licence agreement before the visit to the registrati
   },
   {
     kind: 'blog', slug: 'what-to-check-on-a-resale-flat-visit', title: 'What to check on a resale flat visit', category: 'Buying', status: 'published', daysAgo: 14,
-    excerpt: 'Light, water, lifts, parking and paperwork: what to look at in the 30 minutes you spend inside a resale flat.', cover: 'placeholder-13-kitchen.jpg', related: 'resale', areas: ['andheri-west', 'four-bungalows'],
+    excerpt: 'Light, water, lifts, parking and paperwork: what to look at in the 30 minutes you spend inside a resale flat.', cover: 'placeholder-13-kitchen.webp', related: 'resale', areas: ['andheri-west', 'four-bungalows'],
     body: `## Visit at the time you will use the flat
 Morning light, evening traffic noise and water pressure all change through the day. If you can, visit twice at different times.
 
@@ -65,7 +65,7 @@ A good visit is only the first step. The title, society share certificate and oc
   },
   {
     kind: 'blog', slug: 'first-week-in-a-new-rented-flat', title: 'Your first week in a new rented flat', category: 'Renting', status: 'published', daysAgo: 9,
-    excerpt: 'Meter readings, keys, photos and the society register: small things that save arguments at move-out.', cover: 'placeholder-05-bedroom_1.jpg', areas: ['oshiwara', 'versova'],
+    excerpt: 'Meter readings, keys, photos and the society register: small things that save arguments at move-out.', cover: 'placeholder-05-bedroom_1.webp', areas: ['oshiwara', 'versova'],
     body: `## Day one
 Take dated photos of every room, note the electricity and gas meter readings, and count the keys you were given. Send all of it to the owner on the same day.
 
@@ -79,7 +79,7 @@ Most societies keep a tenant register and may ask for a copy of the agreement an
   },
   {
     kind: 'blog', slug: 'how-new-metro-lines-change-a-home-search', title: 'How new metro lines change a home search', category: 'Market notes', status: 'scheduled', daysAgo: -3,
-    excerpt: 'Why the walk to the station matters more than the distance on a map.', cover: 'placeholder-25-view.jpg', areas: ['andheri-west', 'dn-nagar', 'goregaon-west'],
+    excerpt: 'Why the walk to the station matters more than the distance on a map.', cover: 'placeholder-25-view.webp', areas: ['andheri-west', 'dn-nagar', 'goregaon-west'],
     body: `## Measure the walk, not the map
 A station that is 800 metres away in a straight line can be a 15 minute walk once you add crossings and footbridges. Walk it once before you decide.
 
@@ -91,7 +91,7 @@ Roads near stations under construction can be slower for a while. Ask neighbours
   },
   {
     kind: 'blog', slug: 'questions-to-ask-a-housing-society', title: 'Questions to ask a housing society before you buy', category: 'Buying', status: 'draft', daysAgo: 2,
-    excerpt: 'Repair funds, transfer charges and redevelopment plans: what the society secretary can tell you.', cover: 'placeholder-29-building.jpg',
+    excerpt: 'Repair funds, transfer charges and redevelopment plans: what the society secretary can tell you.', cover: 'placeholder-29-building.webp',
     body: `## Money
 Ask about the monthly maintenance, the sinking fund, any pending special levy and the transfer charges the society collects on a sale.
 
@@ -103,7 +103,7 @@ Pets, tenants, parking allotment and renovation hours vary from one society to t
   },
   {
     kind: 'blog', slug: 'renting-with-a-pet-in-mumbai', title: 'Renting with a pet in Mumbai', category: 'Renting', status: 'published', daysAgo: 30,
-    excerpt: 'How to talk to owners and societies about pets, and what to put in the agreement.', cover: 'placeholder-09-bedroom_2.jpg',
+    excerpt: 'How to talk to owners and societies about pets, and what to put in the agreement.', cover: 'placeholder-09-bedroom_2.webp',
     body: `## Tell the owner early
 Mention your pet at the first call. It saves both of you a wasted visit.
 
@@ -115,7 +115,7 @@ Ask about lift use, common areas and any registration the society asks pet owner
   },
   {
     kind: 'guide', slug: 'token-amount-safety', title: 'Token amount safety', category: 'Tenants and buyers', status: 'published', daysAgo: 18,
-    excerpt: 'How to pay a token on a rental or a purchase without putting your money at risk.', cover: 'placeholder-03-living.jpg',
+    excerpt: 'How to pay a token on a rental or a purchase without putting your money at risk.', cover: 'placeholder-03-living.webp',
     body: `## What a token is for
 A token shows you are serious and asks the other side to stop showing the property for a short time. It is not a deposit and should be small.
 
@@ -134,7 +134,7 @@ If the deal falls through, the written receipt is what you rely on. Without it, 
   },
   {
     kind: 'guide', slug: 'maharera-explained', title: 'MahaRERA explained for home buyers', category: 'Tenants and buyers', status: 'published', daysAgo: 12,
-    excerpt: 'What a MahaRERA registration number tells you about a new project, and where to check it.', cover: 'placeholder-33-amenity.jpg',
+    excerpt: 'What a MahaRERA registration number tells you about a new project, and where to check it.', cover: 'placeholder-33-amenity.webp',
     body: `## What MahaRERA is
 MahaRERA is the real estate regulator for Maharashtra. Most new residential projects must be registered with it before they are advertised or sold.
 
@@ -178,7 +178,7 @@ export async function seedBlog(db: SeedDb, core: CoreSeedResult): Promise<{ post
         const m = manifest.get(file);
         return {
           organisationId: org, folderId: folder!.id, kind: 'image' as const, bucket: 'seed', storageKey: `seed/photos/${file}#blog-${i}`, isPublic: true,
-          originalName: file, mime: 'image/jpeg', sizeBytes: 18_000, width: m?.width ?? 1600, height: m?.height ?? 1067, blurDataUrl: m?.blurDataUrl ?? null,
+          originalName: file, mime: 'image/webp', sizeBytes: 18_000, width: m?.width ?? 1600, height: m?.height ?? 1067, blurDataUrl: m?.blurDataUrl ?? null,
           // Every other cover is left without alt text so the "missing alt" filter has something to show.
           alt: i % 2 === 0 ? `${m?.label ?? 'Home interior'} (placeholder photo)` : null,
           caption: m?.label ?? null, tags: ['library', 'placeholder'], createdBy: author,

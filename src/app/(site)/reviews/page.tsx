@@ -16,8 +16,8 @@ export default function ReviewsPage() {
       title="What clients say"
       intro={<p>We only show real reviews, published by clients on Google.</p>}
     >
-      <div className="rounded-2xl border border-dashed border-line p-8 text-center">
-        <p className="font-semibold text-ink">Google reviews will appear here.</p>
+      <div className="rounded-3xl bg-ivory p-10 text-center ring-1 ring-sand-line">
+        <p className="font-display text-h3 font-bold text-ink">Google reviews will appear here.</p>
         <p className="mt-2 text-ui-sm text-slate">[Link to the Pranjal Properties Google profile, to be added]</p>
       </div>
       <div className="mt-6"><DraftNote>Reviews sync from Google once the profile is connected. No reviews are written or edited by us.</DraftNote></div>

@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { CategoryPills, MagazineGrid } from '@/components/site/content/magazine-grid';
 import { ContentPage } from '@/components/site/content/page-shell';
-import { PostCards } from '@/modules/cms/blog/components/post-article';
 import { publicCategories, publicPosts } from '@/modules/cms/blog/queries';
 import { siteUrl } from '@/modules/site/urls';
-import { CategoryNav } from '@/modules/cms/blog/components/category-nav';
 
 export async function generateStaticParams() {
   const cats = (await publicCategories('blog')).map((c) => ({ slug: c.slug }));
@@ -22,7 +21,7 @@ export default async function CategoryPage(props: PageProps<'/blog/category/[slu
   const { slug } = await props.params;
   const cat = (await publicCategories('blog')).find((c) => c.slug === slug);
   if (!cat) notFound();
-  const posts = await publicPosts('blog', slug);
+  const [posts, cats] = await Promise.all([publicPosts('blog', slug), publicCategories('blog')]);
   return (
     <ContentPage
       wide
@@ -31,8 +30,8 @@ export default async function CategoryPage(props: PageProps<'/blog/category/[slu
       title={cat.name}
       jsonLd={[{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: cat.name, url: siteUrl(`/blog/category/${slug}`) }]}
     >
-      <CategoryNav current={slug} />
-      <PostCards posts={posts} />
+      <CategoryPills cats={cats} current={slug} />
+      <MagazineGrid posts={posts} />
     </ContentPage>
   );
 }

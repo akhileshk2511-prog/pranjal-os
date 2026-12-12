@@ -16,12 +16,13 @@ export const metadata: Metadata = {
 export default function Page() {
   const crumbs = [{ name: 'Home', path: '/' }, { name: 'Calculators', path: '/calculators' }, { name: 'Carpet, built-up and super built-up area converter', path: '/calculators/area-converter' }];
   return (
-    <ContentPage crumbs={crumbs} title="Carpet, built-up and super built-up area converter" intro="Mumbai listings quote different area types. Compare homes on RERA carpet area." jsonLd={FAQS.length ? [faqJsonLd(FAQS)] : []}>
+    <ContentPage crumbs={crumbs} eyebrow="Calculator" title="Carpet, built-up and super built-up area converter" intro="Mumbai listings quote different area types. Compare homes on RERA carpet area." jsonLd={FAQS.length ? [faqJsonLd(FAQS)] : []}>
       <AreaConverter />
       
       {FAQS.length ? (
-        <section aria-labelledby="faq-h" className="mt-10">
-          <h2 id="faq-h" className="font-display text-h3 font-bold text-ink">Questions people ask</h2>
+        <section aria-labelledby="faq-h" className="reveal mt-16">
+          <p className="eyebrow text-crimson-600">FAQ</p>
+          <h2 id="faq-h" className="mt-3 font-display text-section font-bold tracking-display text-ink">Questions people ask</h2>
           <div className="mt-4"><FaqList faqs={FAQS} /></div>
         </section>
       ) : null}

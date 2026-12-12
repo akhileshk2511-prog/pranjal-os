@@ -16,8 +16,8 @@ export function AreaConverter() {
   const [sb, setSb] = React.useState(DEFAULT_SUPER_LOADING_PCT);
   const r = convertArea(value, from, bu, sb);
   return (
-    <section aria-labelledby="ac-h" className="rounded-2xl border border-line bg-white p-5">
-      <h2 id="ac-h" className="font-display text-lg font-bold text-ink">Carpet, built-up and super built-up converter</h2>
+    <section aria-labelledby="ac-h" className="rounded-3xl bg-white p-6 shadow-[0_30px_80px_-40px_rgb(1_27_48/0.3)] ring-1 ring-sand-line sm:p-8">
+      <h2 id="ac-h" className="font-display text-h2 font-bold tracking-display text-ink">Carpet, built-up and super built-up converter</h2>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <NumberField id="ac-value" label="Area" suffix="sq ft" value={value} onChange={setValue} step={10} />
         <div className="flex flex-col gap-1">

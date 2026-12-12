@@ -110,6 +110,7 @@
     "db:seed": "tsx scripts/db-seed.ts",
     "db:fresh": "pnpm db:reset && pnpm db:seed",
     "seed:photos": "tsx scripts/gen-seed-photos.ts",
+    "seed:stock": "tsx scripts/fetch-stock-photos.ts",
     "seed:content": "tsx scripts/seed-content.ts"
   },
   "packageManager": "pnpm@10.28.0",

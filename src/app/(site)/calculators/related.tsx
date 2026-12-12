@@ -4,12 +4,12 @@ import { CALCULATORS } from './data';
 
 export function RelatedCalculators({ current }: { current: string }) {
   return (
-    <nav aria-label="Other calculators" className="mt-10">
-      <h2 className="font-display text-h4 font-bold text-ink">Other calculators</h2>
-      <ul className="mt-3 flex flex-wrap gap-2">
+    <nav aria-label="Other calculators" className="mt-16 rounded-3xl bg-ivory p-6 ring-1 ring-sand-line sm:p-8">
+      <h2 className="eyebrow text-slate">Other calculators</h2>
+      <ul className="mt-4 flex flex-wrap gap-2">
         {CALCULATORS.filter((c) => c.slug !== current).map((c) => (
           <li key={c.slug}>
-            <Link href={`/calculators/${c.slug}`} prefetch={false} className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-ui hover:border-brand-600 hover:text-brand-600">{c.title}</Link>
+            <Link href={`/calculators/${c.slug}`} prefetch={false} className="inline-flex min-h-11 items-center rounded-full bg-white px-5 text-ui font-semibold text-ink ring-1 ring-sand-line transition-colors hover:bg-navy hover:text-white">{c.title}</Link>
           </li>
         ))}
       </ul>

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { READING } from '@/components/site/content/magazine-grid';
 import { PostArticle } from '@/modules/cms/blog/components/post-article';
 import { publicPost, publicPostSlugs } from '@/modules/cms/blog/queries';
 import { siteUrl } from '@/modules/site/urls';
@@ -28,5 +29,9 @@ export default async function BlogPost(props: PageProps<'/blog/[slug]'>) {
   const { slug } = await props.params;
   const p = await publicPost('blog', slug);
   if (!p) notFound();
-  return <PostArticle post={p} />;
+  return (
+    <div className={READING}>
+      <PostArticle post={p} />
+    </div>
+  );
 }

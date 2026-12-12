@@ -60,7 +60,9 @@ export interface AreaGuide {
 const PUBLIC = sql`l.is_published and l.deleted_at is null and l.status in ('available','on_hold','under_offer')`;
 
 function toBandInput(rows: Row[]) {
-  return rows.map((r) => ({ bhk: r.bhk as number | null, amountPaise: r.amount as number | null, carpetSqft: r.carpet as number | null }));
+  // Postgres returns bigint/numeric as strings: coerce, or the median would concatenate them.
+  const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
+  return rows.map((r) => ({ bhk: num(r.bhk), amountPaise: num(r.amount), carpetSqft: num(r.carpet) }));
 }
 
 /** All published micro-markets with guide availability and live counts. */

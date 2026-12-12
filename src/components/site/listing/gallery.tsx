@@ -16,7 +16,7 @@ export interface GalleryProps {
   hasMap: boolean;
 }
 
-const HERO_SIZES = '(min-width: 1024px) 760px, 100vw';
+const HERO_SIZES = '(min-width: 1280px) 620px, (min-width: 1024px) 50vw, 100vw';
 
 export function Gallery({ title, photos, floorPlans, videoUrl, tourUrl, hasMap }: GalleryProps) {
   const [tab, setTab] = useState<Tab>('photos');
@@ -50,83 +50,119 @@ export function Gallery({ title, photos, floorPlans, videoUrl, tourUrl, hasMap }
   ];
 
   const hero = photos[0];
+  const mosaic = photos.slice(1, 5);
+  const showMosaic = tab === 'photos' && mosaic.length > 0;
+  const tabBtn =
+    'inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-ui-sm font-semibold transition-colors focus-visible:shadow-focus focus-visible:outline-none';
   return (
-    <section aria-label="Photos and media" className="space-y-2">
-      <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-neutral-100 sm:aspect-[16/10]">
-        {tab === 'video' && (videoUrl || tourUrl) ? (
-          <iframe
-            src={(videoUrl ?? tourUrl) as string}
-            title={`Video of ${title}`}
-            className="absolute inset-0 size-full"
-            loading="lazy"
-            allow="fullscreen; picture-in-picture"
-            sandbox="allow-scripts allow-same-origin allow-presentation"
-          />
-        ) : tab === 'floor' && floorPlans[0] ? (
-          <button type="button" onClick={() => open(0)} className="absolute inset-0 bg-white" aria-label="Open floor plan full screen">
-            <Image src={floorPlans[0].src} alt={floorPlans[0].alt} fill sizes={HERO_SIZES} quality={75} className="object-contain" />
-          </button>
-        ) : hero ? (
-          <button type="button" onClick={() => open(0)} className="absolute inset-0" aria-label={`Open ${photos.length} photos full screen`}>
-            <Image
-              src={hero.src}
-              alt={hero.alt}
-              fill
-              sizes={HERO_SIZES}
-              quality={60}
-              preload
-              fetchPriority="high"
-              placeholder={hero.blur ? 'blur' : 'empty'}
-              blurDataURL={hero.blur ?? undefined}
-              className="object-cover"
+    <section aria-label="Photos and media" className="space-y-3">
+      <div className={`grid gap-2 ${showMosaic ? 'lg:grid-cols-4 lg:grid-rows-2' : ''} lg:h-[clamp(360px,46vw,520px)]`}>
+        <div
+          className={`group relative aspect-[4/3] overflow-hidden rounded-3xl bg-sand sm:aspect-[16/10] lg:aspect-auto ${showMosaic ? 'lg:col-span-2 lg:row-span-2 lg:rounded-r-lg' : 'lg:h-full'}`}
+        >
+          {tab === 'video' && (videoUrl || tourUrl) ? (
+            <iframe
+              src={(videoUrl ?? tourUrl) as string}
+              title={`Video of ${title}`}
+              className="absolute inset-0 size-full"
+              loading="lazy"
+              allow="fullscreen; picture-in-picture"
+              sandbox="allow-scripts allow-same-origin allow-presentation"
             />
-            {!hero.isActualPhoto && (
-              <span className="absolute bottom-2 right-2 rounded-sm bg-black/60 px-1.5 py-0.5 text-caption text-white">Representative image</span>
-            )}
-          </button>
-        ) : (
-          <div className="flex h-full items-center justify-center text-ui-sm text-slate">Photos coming soon</div>
+          ) : tab === 'floor' && floorPlans[0] ? (
+            <button type="button" onClick={() => open(0)} className="absolute inset-0 bg-white" aria-label="Open floor plan full screen">
+              <Image src={floorPlans[0].src} alt={floorPlans[0].alt} fill sizes={HERO_SIZES} quality={75} className="object-contain" />
+            </button>
+          ) : hero ? (
+            <button type="button" onClick={() => open(0)} className="absolute inset-0" aria-label={`Open ${photos.length} photos full screen`}>
+              <Image
+                src={hero.src}
+                alt={hero.alt}
+                fill
+                sizes={HERO_SIZES}
+                quality={60}
+                preload
+                fetchPriority="high"
+                placeholder={hero.blur ? 'blur' : 'empty'}
+                blurDataURL={hero.blur ?? undefined}
+                className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+              />
+              <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/40 to-transparent" />
+              {!hero.isActualPhoto && (
+                <span className="absolute left-3 top-3 rounded-full bg-black/55 px-2.5 py-1 text-caption text-white backdrop-blur">Representative image</span>
+              )}
+              {photos.length > 1 && (
+                <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-ui-sm font-semibold text-ink shadow-sm lg:hidden">
+                  <svg viewBox="0 0 24 24" className="size-4" aria-hidden fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="12" cy="12" r="3" /></svg>
+                  1 / {photos.length}
+                </span>
+              )}
+            </button>
+          ) : (
+            <div className="flex h-full items-center justify-center text-ui-sm text-slate">Photos coming soon</div>
+          )}
+        </div>
+
+        {showMosaic && (
+          <ul className="hidden lg:col-span-2 lg:row-span-2 lg:grid lg:grid-cols-2 lg:grid-rows-2 lg:gap-2" aria-label="More photos">
+            {mosaic.map((p, i) => {
+              const last = i === mosaic.length - 1;
+              const corner = i === 1 ? 'rounded-tr-3xl' : i === 3 ? 'rounded-br-3xl' : '';
+              return (
+                <li key={p.src} className={`group relative overflow-hidden rounded-lg bg-sand ${corner} ${mosaic.length === 1 ? 'col-span-2 row-span-2 rounded-r-3xl' : mosaic.length === 2 ? 'row-span-2' : mosaic.length === 3 && i === 0 ? 'row-span-2' : ''}`}>
+                  <button type="button" onClick={() => open(i + 1)} className="absolute inset-0" aria-label={`Open photo ${i + 2}: ${p.alt}`}>
+                    <Image src={p.src} alt="" fill sizes="(min-width: 1280px) 220px, 18vw" quality={60} className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
+                    {last && photos.length > 1 && (
+                      <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-ui-sm font-semibold text-ink shadow-sm">
+                        <svg viewBox="0 0 24 24" className="size-4" aria-hidden fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>
+                        All {photos.length} photos
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
 
       {photos.length > 1 && tab === 'photos' && (
-        <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6" aria-label="More photos">
-          {photos.slice(1, 7).map((p, i) => (
-            <li key={p.src} className="relative aspect-[4/3] overflow-hidden rounded-md bg-neutral-100">
+        <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:hidden" aria-label="More photos">
+          {photos.slice(1).map((p, i) => (
+            <li key={p.src} className="relative aspect-[4/3] w-[42%] shrink-0 snap-start overflow-hidden rounded-2xl bg-sand sm:w-[28%]">
               <button type="button" onClick={() => open(i + 1)} className="absolute inset-0" aria-label={`Open photo ${i + 2}: ${p.alt}`}>
-                <Image src={p.src} alt="" fill sizes="(min-width: 640px) 120px, 25vw" quality={60} className="object-cover" />
-                {i === 5 && photos.length > 7 && (
-                  <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-ui-sm font-semibold text-white">+{photos.length - 7}</span>
-                )}
+                <Image src={p.src} alt="" fill sizes="(min-width: 640px) 28vw, 42vw" quality={60} className="object-cover" />
               </button>
             </li>
           ))}
         </ul>
       )}
 
-      <div role="group" aria-label="Media" className="flex flex-wrap gap-2">
-        {tabs
-          .filter((t) => t.show)
-          .map((t) =>
-            t.id === 'map' ? (
-              <a key={t.id} href="#location" className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-ui-sm font-semibold text-ink hover:bg-neutral-50">
-                {t.label}
-              </a>
-            ) : (
-              <button
-                key={t.id}
-                type="button"
-                aria-pressed={tab === t.id}
-                onClick={() => {
-                  setTab(t.id);
-                  setIndex(0);
-                }}
-                className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-ui-sm font-semibold text-ink hover:bg-neutral-50 aria-pressed:border-primary aria-pressed:bg-brand-50 aria-pressed:text-primary"
-              >
-                {t.label}
-              </button>
-            ),
-          )}
+      <div role="group" aria-label="Media" className="no-scrollbar flex gap-1 overflow-x-auto">
+        <div className="flex gap-1 rounded-full bg-ivory p-1 ring-1 ring-sand-line">
+          {tabs
+            .filter((t) => t.show)
+            .map((t) =>
+              t.id === 'map' ? (
+                <a key={t.id} href="#location" className={`${tabBtn} text-slate hover:text-ink`}>
+                  {t.label}
+                </a>
+              ) : (
+                <button
+                  key={t.id}
+                  type="button"
+                  aria-pressed={tab === t.id}
+                  onClick={() => {
+                    setTab(t.id);
+                    setIndex(0);
+                  }}
+                  className={`${tabBtn} text-slate hover:text-ink aria-pressed:bg-white aria-pressed:text-ink aria-pressed:shadow-sm`}
+                >
+                  {t.label}
+                </button>
+              ),
+            )}
+        </div>
       </div>
 
       <dialog
@@ -144,7 +180,7 @@ export function Gallery({ title, photos, floorPlans, videoUrl, tourUrl, hasMap }
                 {index + 1} / {items.length}
                 {current.caption ? ` · ${current.caption}` : ''}
               </span>
-              <button type="button" onClick={() => dialog.current?.close()} className="min-h-11 min-w-11 rounded-md px-3 font-semibold hover:bg-white/10" autoFocus>
+              <button type="button" onClick={() => dialog.current?.close()} className="min-h-11 min-w-11 rounded-full bg-white/10 px-4 font-semibold hover:bg-white/20" autoFocus>
                 Close
               </button>
             </div>
@@ -153,10 +189,10 @@ export function Gallery({ title, photos, floorPlans, videoUrl, tourUrl, hasMap }
             </div>
             {items.length > 1 && (
               <div className="flex justify-between p-3">
-                <button type="button" onClick={() => step(-1)} className="min-h-11 rounded-md px-4 font-semibold hover:bg-white/10" aria-label="Previous photo">
+                <button type="button" onClick={() => step(-1)} className="min-h-11 rounded-full bg-white/10 px-5 font-semibold hover:bg-white/20" aria-label="Previous photo">
                   Previous
                 </button>
-                <button type="button" onClick={() => step(1)} className="min-h-11 rounded-md px-4 font-semibold hover:bg-white/10" aria-label="Next photo">
+                <button type="button" onClick={() => step(1)} className="min-h-11 rounded-full bg-white/10 px-5 font-semibold hover:bg-white/20" aria-label="Next photo">
                   Next
                 </button>
               </div>

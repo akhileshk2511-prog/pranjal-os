@@ -48,27 +48,28 @@ export const DEFAULT_FOOTER: { title: string; links: { href: string; label: stri
 /** columns: from the CMS menu editor (M12); the built-in links when nobody has edited the footer. */
 export function SiteFooter({ org, columns = DEFAULT_FOOTER }: { org: SiteOrg; columns?: { title: string; links: { href: string; label: string }[] }[] }) {
   return (
-    <footer className="mt-16 border-t border-line bg-canvas-alt">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.3fr_repeat(4,1fr)]">
-        <div className="flex flex-col gap-3">
-          <Logo height={36} />
-          {org.address && <address className="not-italic text-ui-sm text-slate">{org.address}</address>}
+    <footer className="border-t border-sand-line bg-ivory">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 pt-16 pb-12 sm:px-6 lg:grid-cols-[1.4fr_repeat(4,1fr)]">
+        <div className="flex flex-col gap-4">
+          <Logo height={40} />
+          {org.address && <address className="max-w-xs not-italic text-ui-sm leading-relaxed text-slate">{org.address}</address>}
           {org.maharera && (
             <p className="text-ui-sm text-ink">
               MahaRERA registered agent: {org.maharera.holder}, <span className="tabular-nums">{org.maharera.number}</span>
             </p>
           )}
-          <a className="text-ui-sm font-semibold text-primary underline-offset-4 hover:underline" href="https://maharera.maharashtra.gov.in" rel="noopener nofollow" target="_blank">
+          <a className="group inline-flex items-center gap-1.5 text-ui-sm font-semibold text-primary" href="https://maharera.maharashtra.gov.in" rel="noopener nofollow" target="_blank">
             Verify on MahaRERA
+            <svg viewBox="0 0 24 24" aria-hidden className="size-4 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
           </a>
         </div>
         {columns.map((c) => (
           <nav key={c.title} aria-label={c.title}>
-            <h2 className="mb-3 font-display text-ui font-bold text-ink">{c.title}</h2>
-            <ul className="flex flex-col gap-1">
+            <h2 className="eyebrow mb-4 text-slate">{c.title}</h2>
+            <ul className="flex flex-col gap-0.5">
               {c.links.map((l, i) => (
                 <li key={`${l.href}-${i}`}>
-                  <Link href={l.href} prefetch={false} className="inline-flex min-h-8 items-center text-ui-sm text-slate hover:text-primary">
+                  <Link href={l.href} prefetch={false} className="inline-flex min-h-9 items-center text-ui text-ink/80 transition-all duration-200 hover:translate-x-1 hover:text-crimson-600">
                     {l.label}
                   </Link>
                 </li>
@@ -77,8 +78,8 @@ export function SiteFooter({ org, columns = DEFAULT_FOOTER }: { org: SiteOrg; co
           </nav>
         ))}
       </div>
-      <div className="border-t border-line">
-        <p className="mx-auto max-w-7xl px-4 py-4 text-caption text-slate sm:px-6">
+      <div className="border-t border-sand-line">
+        <p className="mx-auto max-w-7xl px-4 py-5 pb-24 text-caption text-slate sm:px-6 md:pb-5">
           © {org.name}. Listings shown are for information; prices, availability and details are subject to confirmation.
         </p>
       </div>

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import type * as React from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BandsTable } from '@/components/site/content/bands-table';
@@ -77,60 +78,73 @@ export default async function AreaPage(props: PageProps<'/areas/[locality]'>) {
       }
       jsonLd={[placeLd, ...(g.faqs.length ? [faqJsonLd(g.faqs)] : [])]}
       wide
+      tone="navy"
+      heroExtra={
+        <div className="grid max-w-xl grid-cols-3 gap-3" data-testid="area-counts">
+          {[
+            { href: rentHref, n: g.counts.rent, label: 'for rent', id: 'area-rent-count' },
+            { href: buyHref, n: g.counts.buy, label: 'for sale', id: 'area-buy-count' },
+            { href: commHref, n: g.counts.commercial, label: 'commercial', id: undefined },
+          ].map((c) => (
+            <Link key={c.label} href={c.href} className="group rounded-2xl bg-white/8 p-4 ring-1 ring-white/15 backdrop-blur transition-colors hover:bg-white hover:text-navy [&]:no-underline" data-testid={c.id}>
+              <span className="sr-only">{c.n}</span>
+              <span className="count block font-display text-h1 font-bold" style={{ '--to': c.n } as React.CSSProperties} aria-hidden />
+              <span className="text-ui-sm text-white/70 group-hover:text-slate">{c.label}</span>
+            </Link>
+          ))}
+        </div>
+      }
       aside={
         <div className="space-y-4">
-          <nav aria-label="On this page" className="rounded-2xl border border-line p-5">
-            <p className="text-ui-sm font-semibold text-ink">On this page</p>
-            <ol className="mt-1 text-ui-sm">
-              {toc.map((t) => <li key={t.id}><a href={`#${t.id}`} className="block py-1.5 text-slate hover:text-brand-600">{t.label}</a></li>)}
+          <nav aria-label="On this page" className="rounded-3xl bg-ivory p-6 ring-1 ring-sand-line">
+            <p className="eyebrow text-slate">On this page</p>
+            <ol className="mt-3 text-ui">
+              {toc.map((t, i) => (
+                <li key={t.id}>
+                  <a href={`#${t.id}`} className="group flex items-center gap-3 rounded-xl px-2 py-2 text-ink/80 transition-colors hover:bg-white hover:text-ink">
+                    <span className="w-5 text-caption text-slate tabular-nums">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="transition-transform duration-200 group-hover:translate-x-0.5">{t.label}</span>
+                  </a>
+                </li>
+              ))}
             </ol>
           </nav>
-          <div className="rounded-2xl bg-brand-50 p-5">
-            <p className="font-semibold text-ink">Looking in {g.name}?</p>
-            <p className="mt-1 text-ui-sm text-slate">Tell us what you need and an agent who works this area will call you.</p>
-            <Link href="/contact" className="mt-3 inline-flex h-11 items-center rounded-xl bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700">Talk to us</Link>
+          <div className="relative overflow-hidden rounded-3xl bg-navy p-6 text-white">
+            <div aria-hidden className="absolute -right-16 -top-16 size-48 rounded-full bg-crimson-600/30 blur-2xl" />
+            <p className="relative font-display text-h3 font-bold">Looking in {g.name}?</p>
+            <p className="relative mt-2 text-ui text-white/70">Tell us what you need and an agent who works this area will call you.</p>
+            <Link href="/contact" className="press relative mt-5 inline-flex min-h-11 items-center rounded-full bg-white px-5 text-ui font-bold text-navy hover:bg-sand">Talk to us</Link>
           </div>
         </div>
       }
     >
       <Section id="homes" title={`Homes in ${g.name} now`}>
-        <div className="flex flex-wrap gap-3" data-testid="area-counts">
-          <Link href={rentHref} className="rounded-xl border border-line px-4 py-3 hover:border-brand-600" data-testid="area-rent-count">
-            <span className="block font-display text-h3 font-bold tabular-nums text-ink">{g.counts.rent}</span><span className="text-ui-sm text-slate">for rent</span>
-          </Link>
-          <Link href={buyHref} className="rounded-xl border border-line px-4 py-3 hover:border-brand-600" data-testid="area-buy-count">
-            <span className="block font-display text-h3 font-bold tabular-nums text-ink">{g.counts.buy}</span><span className="text-ui-sm text-slate">for sale</span>
-          </Link>
-          <Link href={commHref} className="rounded-xl border border-line px-4 py-3 hover:border-brand-600">
-            <span className="block font-display text-h3 font-bold tabular-nums text-ink">{g.counts.commercial}</span><span className="text-ui-sm text-slate">commercial</span>
-          </Link>
-        </div>
         {g.subAreas.length ? (
-          <div className="pt-2">
-            <p className="mb-2 text-ui-sm font-medium text-ink">Pockets within {g.name}</p>
+          <div>
+            <p className="eyebrow mb-3 text-slate">Pockets within {g.name}</p>
             <LinkChips label={`Areas within ${g.name}`} items={g.subAreas.map((s) => ({ href: `/areas/${s.slug}`, label: s.name, count: s.count }))} />
           </div>
         ) : null}
         {g.rentals.length ? (
           <div className="pt-4">
-            <h3 className="mb-3 font-display text-h4 font-bold text-ink">Latest rentals</h3>
+            <h3 className="mb-4 font-display text-h3 font-bold text-ink">Latest rentals</h3>
             <ListingGrid listings={g.rentals} />
-            <Link href={rentHref} className="mt-3 inline-block font-semibold text-brand-600 hover:underline">See all {g.counts.rent} rentals in {g.name}</Link>
+            <Link href={rentHref} className="group mt-5 inline-flex min-h-11 items-center gap-2 rounded-full border border-sand-line px-5 text-ui font-semibold text-ink! no-underline transition-colors hover:border-navy hover:bg-navy hover:text-white!">See all {g.counts.rent} rentals in {g.name}</Link>
           </div>
         ) : null}
         {g.sales.length ? (
           <div className="pt-4">
-            <h3 className="mb-3 font-display text-h4 font-bold text-ink">Homes for sale</h3>
+            <h3 className="mb-4 font-display text-h3 font-bold text-ink">Homes for sale</h3>
             <ListingGrid listings={g.sales} />
-            <Link href={buyHref} className="mt-3 inline-block font-semibold text-brand-600 hover:underline">See all {g.counts.buy} homes for sale in {g.name}</Link>
+            <Link href={buyHref} className="group mt-5 inline-flex min-h-11 items-center gap-2 rounded-full border border-sand-line px-5 text-ui font-semibold text-ink! no-underline transition-colors hover:border-navy hover:bg-navy hover:text-white!">See all {g.counts.buy} homes for sale in {g.name}</Link>
           </div>
         ) : null}
       </Section>
 
       <Section id="prices" title={`Rents and prices in ${g.name}`} note="Ranges from homes we have on the market, not a market survey.">
-        <h3 className="font-semibold text-ink">Monthly rent</h3>
+        <h3 className="eyebrow text-slate">Monthly rent</h3>
         <BandsTable bands={g.rentBands} kind="rent" asOf={g.computedAt} caption={`Rent by BHK in ${g.name}`} />
-        <h3 className="pt-4 font-semibold text-ink">Sale price</h3>
+        <h3 className="eyebrow pt-6 text-slate">Sale price</h3>
         <BandsTable bands={g.saleBands} kind="sale" asOf={g.computedAt} caption={`Sale price by BHK in ${g.name}`} />
       </Section>
 
@@ -138,7 +152,7 @@ export default async function AreaPage(props: PageProps<'/areas/[locality]'>) {
         <Section key={s.key} id={s.key} title={s.heading} note={s.toVerify ? 'Being verified by our team.' : undefined}>
           {s.paragraphs.map((p) => <p key={p}>{p}</p>)}
           {s.bullets?.length ? (
-            <ul className="list-disc space-y-1 pl-5">{s.bullets.map((b) => <li key={b}>{b}</li>)}</ul>
+            <ul className="grid gap-2 sm:grid-cols-2">{s.bullets.map((b) => <li key={b} className="flex gap-3 rounded-2xl bg-ivory p-4 text-ui ring-1 ring-sand-line"><span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-crimson-600" />{b}</li>)}</ul>
           ) : null}
         </Section>
       ))}

@@ -77,19 +77,22 @@ export default async function BuildingDetail(props: PageProps<'/buildings/[slug]
       intro={<p>{b.description ?? `Homes, facts and amenities for ${b.name}, ${b.localityName}.`}</p>}
       jsonLd={[ld]}
       wide
+      tone="navy"
       aside={
         <div className="space-y-4">
-          <div className="rounded-2xl border border-line p-5">
-            <p className="font-display text-h3 font-bold tabular-nums text-ink" data-testid="building-count">{b.liveListings}</p>
-            <p className="text-ui-sm text-slate">homes available now</p>
+          <div className="rounded-3xl bg-sand p-6">
+            <p className="eyebrow text-slate">Live now</p>
+            <p className="mt-2 font-display text-display font-extrabold tabular-nums text-ink" data-testid="building-count">{b.liveListings}</p>
+            <p className="text-ui text-slate">homes available now</p>
             {b.lat != null && b.lng != null ? (
-              <a className="mt-3 inline-block text-ui-sm font-semibold text-brand-600 underline" href={`https://www.openstreetmap.org/?mlat=${b.lat}&mlon=${b.lng}#map=17/${b.lat}/${b.lng}`} target="_blank" rel="noopener">Open on the map</a>
+              <a className="mt-4 inline-flex min-h-11 items-center rounded-full bg-white px-5 text-ui font-semibold text-ink ring-1 ring-sand-line hover:bg-navy hover:text-white" href={`https://www.openstreetmap.org/?mlat=${b.lat}&mlon=${b.lng}#map=17/${b.lat}/${b.lng}`} target="_blank" rel="noopener">Open on the map</a>
             ) : null}
           </div>
-          <div className="rounded-2xl bg-brand-50 p-5">
-            <p className="font-semibold text-ink">Own a flat in {b.name}?</p>
-            <p className="mt-1 text-ui-sm text-slate">We can help you rent it out or sell it.</p>
-            <Link href="/sell-or-rent-your-property" className="mt-3 inline-flex h-11 items-center rounded-xl bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700">List your property</Link>
+          <div className="relative overflow-hidden rounded-3xl bg-navy p-6 text-white">
+            <div aria-hidden className="absolute -right-16 -top-16 size-48 rounded-full bg-crimson-600/30 blur-2xl" />
+            <p className="relative font-display text-h3 font-bold">Own a flat in {b.name}?</p>
+            <p className="relative mt-2 text-ui text-white/70">We can help you rent it out or sell it.</p>
+            <Link href="/sell-or-rent-your-property" className="press relative mt-5 inline-flex min-h-11 items-center rounded-full bg-white px-5 text-ui font-bold text-navy hover:bg-sand">List your property</Link>
           </div>
         </div>
       }
@@ -98,17 +101,17 @@ export default async function BuildingDetail(props: PageProps<'/buildings/[slug]
         {b.listings.length ? <ListingGrid listings={b.listings} /> : <p className="text-slate">Nothing listed here right now. Tell us what you need and we will call when something comes up.</p>}
       </Section>
       <Section id="prices" title="Rents and prices" note="Ranges from homes we have on the market in this building, not a market survey.">
-        <h3 className="font-semibold text-ink">Monthly rent</h3>
+        <h3 className="eyebrow text-slate">Monthly rent</h3>
         <BandsTable bands={b.rentBands} kind="rent" asOf={b.computedAt} caption={`Rent by BHK in ${b.name}`} />
-        <h3 className="pt-4 font-semibold text-ink">Sale price</h3>
+        <h3 className="eyebrow pt-6 text-slate">Sale price</h3>
         <BandsTable bands={b.saleBands} kind="sale" asOf={b.computedAt} caption={`Sale price by BHK in ${b.name}`} />
       </Section>
       <Section id="facts" title="Building facts" note="From our records. Items marked [to verify] are being checked with the society.">
-        <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+        <dl className="grid gap-3 sm:grid-cols-2">
           {facts.map(([k, v]) => (
-            <div key={k} className="border-b border-line pb-2">
-              <dt className="text-ui-sm text-slate">{k}</dt>
-              <dd className="font-medium text-ink">{v}</dd>
+            <div key={k} className="rounded-2xl bg-ivory p-4 ring-1 ring-sand-line">
+              <dt className="eyebrow text-[0.6875rem] text-slate">{k}</dt>
+              <dd className={`mt-1.5 font-display font-semibold ${v === '[to verify]' ? 'text-slate' : 'text-ink'}`}>{v}</dd>
             </div>
           ))}
         </dl>
@@ -116,11 +119,11 @@ export default async function BuildingDetail(props: PageProps<'/buildings/[slug]
       {b.amenities.length ? (
         <Section id="amenities" title="Amenities">
           <ul className="flex flex-wrap gap-2">
-            {b.amenities.map((a) => <li key={a} className="rounded-full border border-line px-3 py-1 text-ui-sm text-ink">{a}</li>)}
+            {b.amenities.map((a) => <li key={a} className="rounded-full bg-sand px-4 py-2 text-ui font-semibold text-ink">{a}</li>)}
           </ul>
         </Section>
       ) : null}
-      <p className="pt-4 text-ui-sm"><Link className="text-brand-600 underline" href={`/areas/${b.localitySlug}`}>Read the {b.localityName} area guide</Link></p>
+      <p className="pt-6"><Link className="group inline-flex min-h-12 items-center gap-2 rounded-full border border-sand-line px-6 text-ui font-semibold text-ink transition-colors hover:border-navy hover:bg-navy hover:text-white" href={`/areas/${b.localitySlug}`}>Read the {b.localityName} area guide <span aria-hidden className="transition-transform group-hover:translate-x-1">→</span></Link></p>
     </ContentPage>
   );
 }

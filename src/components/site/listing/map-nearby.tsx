@@ -26,11 +26,14 @@ export function MapNearby({ lat, lng, place }: { lat: number; lng: number; place
   const near = nearbyLandmarks(lat, lng);
   const osm = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`;
   return (
-    <section aria-labelledby="loc-h" className="space-y-4" id="location">
-      <h2 id="loc-h" className="font-display text-h3 font-semibold text-ink">Location</h2>
-      <div className="relative h-72 overflow-hidden rounded-lg border border-line bg-neutral-100">
+    <section aria-labelledby="loc-h" className="reveal scroll-mt-24 space-y-5" id="location">
+      <div>
+        <p className="eyebrow mb-2 text-crimson-600">The neighbourhood</p>
+        <h2 id="loc-h" className="font-display text-h2 font-bold tracking-[-0.02em] text-ink">Location</h2>
+      </div>
+      <div className="relative h-80 overflow-hidden rounded-3xl bg-sand ring-1 ring-sand-line">
         <MapTiles tiles={tiles} size={T} style={{ left: `calc(50% - ${px}px)`, top: `calc(50% - ${py}px)`, width: 5 * T, height: 3 * T }} />
-        <span aria-hidden className="absolute left-1/2 top-1/2 size-16 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-primary bg-primary/15" />
+        <span aria-hidden className="absolute left-1/2 top-1/2 size-20 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-crimson-600 bg-crimson-600/15 shadow-[0_0_0_12px_rgb(161_1_41/0.08)]" />
         <span className="sr-only">Map showing the approximate area of {place}</span>
         <span className="absolute bottom-1 right-1 rounded-sm bg-white/90 px-1.5 text-caption text-slate">
           © <a href="https://www.openstreetmap.org/copyright" className="underline" rel="noopener noreferrer" target="_blank">OpenStreetMap</a> contributors
@@ -44,10 +47,10 @@ export function MapNearby({ lat, lng, place }: { lat: number; lng: number; place
       </p>
       {near.length > 0 && (
         <div>
-          <h3 className="text-body font-semibold text-ink">Nearby</h3>
+          <h3 className="font-display text-h4 font-semibold text-ink">Nearby</h3>
           <ul className="mt-2 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
             {near.map((m) => (
-              <li key={m.name} className="flex justify-between gap-3 border-b border-line py-1.5 text-ui-sm">
+              <li key={m.name} className="flex justify-between gap-3 border-b border-sand-line py-2 text-ui-sm">
                 <span className="text-ink">{m.name}</span>
                 <span className="tabular-nums text-slate">about {formatKm(m.km)}</span>
               </li>

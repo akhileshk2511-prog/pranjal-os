@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Breadcrumbs } from '@/components/site/breadcrumbs';
 import { JsonLd } from '@/components/site/json-ld';
-import { ListingCard } from '@/components/site/listing-card';
+import { ListingRail } from '@/components/site/listing-card';
 import { buildFaq, isRental, LISTING_TYPE_LABEL } from '@/components/site/listing/facts';
 import { Gallery } from '@/components/site/listing/gallery';
 import { LazyCalculators } from '@/components/site/listing/lazy-calculators';
@@ -145,25 +145,32 @@ export default async function ListingPage({ params }: Props) {
     faqJsonLd(faqs),
   ];
 
+  const place = [l.building?.name, l.locality.name, 'Mumbai'].filter(Boolean).join(', ');
   return (
-    <div className="pb-24 lg:pb-0">
+    <div className="pb-28 lg:pb-0">
       <JsonLd data={jsonLd} />
-      <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+      <div className="mx-auto max-w-7xl space-y-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-8">
         <Breadcrumbs crumbs={crumbs} />
         <StatusBanner l={l} />
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="min-w-0 space-y-8">
-            <Gallery title={l.title} photos={l.photos} floorPlans={l.floorPlans} videoUrl={l.videoUrl} tourUrl={l.tourUrl} hasMap={l.lat !== null && l.lng !== null} />
-            <header className="space-y-3">
-              <p className="text-ui-sm font-semibold uppercase tracking-wide text-primary">
-                {LISTING_TYPE_LABEL[l.listingType] ?? 'Listing'} · {l.code}
-                {l.exclusive ? ' · Exclusive' : ''}
+        <Gallery title={l.title} photos={l.photos} floorPlans={l.floorPlans} videoUrl={l.videoUrl} tourUrl={l.tourUrl} hasMap={l.lat !== null && l.lng !== null} />
+        <div className="grid grid-cols-1 gap-10 pt-2 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-12">
+          <div className="min-w-0 space-y-14">
+            <header className="space-y-4">
+              <p className="flex flex-wrap items-center gap-2">
+                <span className="eyebrow rounded-full bg-navy px-3 py-1.5 text-white">{LISTING_TYPE_LABEL[l.listingType] ?? 'Listing'}</span>
+                <span className="eyebrow rounded-full bg-sand px-3 py-1.5 text-slate tabular-nums">{l.code}</span>
+                {l.exclusive ? <span className="eyebrow rounded-full bg-crimson-600 px-3 py-1.5 text-white">Exclusive</span> : null}
               </p>
-              <h1 className="font-display text-h1 font-bold text-ink">{l.title}</h1>
-              <p className="text-body text-slate">{[l.building?.name, l.locality.name, 'Mumbai'].filter(Boolean).join(', ')}</p>
-              <PriceBlock l={l} />
+              <h1 className="font-display text-[clamp(1.75rem,1.2rem+2.2vw,2.75rem)] font-bold leading-[1.1] tracking-[-0.025em] text-balance text-ink">{l.title}</h1>
+              <p className="flex items-center gap-1.5 text-body text-slate">
+                <svg viewBox="0 0 24 24" className="size-4 shrink-0" aria-hidden fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+                {place}
+              </p>
+              <div className="flex flex-col gap-4 border-y border-sand-line py-5 sm:flex-row sm:items-end sm:justify-between">
+                <PriceBlock l={l} />
+                <ShareSave code={l.code} title={l.title} url={url} />
+              </div>
               <TrustLine l={l} />
-              <ShareSave code={l.code} title={l.title} url={url} />
             </header>
             <FactsGrid l={l} />
             <Description l={l} />
@@ -172,8 +179,8 @@ export default async function ListingPage({ params }: Props) {
             <ProjectRera l={l} />
             {l.lat !== null && l.lng !== null && <MapNearby lat={l.lat} lng={l.lng} place={l.locality.name} />}
             {saleRupees && (
-              <section aria-labelledby="calc-h" className="space-y-3">
-                <H2 id="calc-h">Plan your purchase</H2>
+              <section aria-labelledby="calc-h" className="reveal space-y-5">
+                <H2 id="calc-h" eyebrow="Your numbers">Plan your purchase</H2>
                 <LazyCalculators priceRupees={saleRupees} />
                 <p className="text-caption text-slate">Estimates only. Your bank and the registration office confirm the final figures.</p>
               </section>
@@ -181,28 +188,36 @@ export default async function ListingPage({ params }: Props) {
             <FaqBlock faqs={faqs} />
           </div>
 
-          <aside className="min-w-0 space-y-4 lg:sticky lg:top-20 lg:self-start" aria-label="Contact">
-            <div id="visit" className="scroll-mt-20 space-y-4 rounded-lg border border-line bg-white p-5 shadow-sm">
-              <AgentCard l={l} orgName={org.name} />
+          <aside className="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start" aria-label="Contact">
+            <div id="visit" className="scroll-mt-24 space-y-5 rounded-3xl bg-white p-5 shadow-[0_24px_60px_-24px_rgb(1_27_48/0.28)] ring-1 ring-sand-line sm:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <AgentCard l={l} orgName={org.name} />
+              </div>
               <div className="hidden lg:block">
                 <ContactActions code={l.code} />
               </div>
-              <VisitEnquiry code={l.code} title={l.title} pageUrl={url} />
+              <div className="border-t border-sand-line pt-5">
+                <p className="eyebrow mb-3 text-crimson-600">See it in person</p>
+                <VisitEnquiry code={l.code} title={l.title} pageUrl={url} />
+              </div>
             </div>
+            <p className="px-2 text-center text-caption text-slate">No sign up or OTP needed to enquire.</p>
           </aside>
         </div>
-
-        {similar.length > 0 && (
-          <section aria-labelledby="similar-h" className="space-y-4 pt-4">
-            <H2 id="similar-h">Similar {rental ? 'homes for rent' : 'homes for sale'} near {l.locality.name}</H2>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {similar.map((s) => (
-                <ListingCard key={s.id} listing={s} />
-              ))}
-            </div>
-          </section>
-        )}
       </div>
+
+      {similar.length > 0 && (
+        <section aria-labelledby="similar-h" className="bg-ivory py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <div className="mb-8">
+              <H2 id="similar-h" eyebrow="Keep looking">
+                Similar {rental ? 'homes for rent' : 'homes for sale'} near {l.locality.name}
+              </H2>
+            </div>
+            <ListingRail listings={similar} label={`Similar homes near ${l.locality.name}`} />
+          </div>
+        </section>
+      )}
       <ContactActions code={l.code} sticky />
     </div>
   );

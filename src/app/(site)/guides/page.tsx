@@ -25,38 +25,41 @@ export default async function GuidesIndex() {
       title="Property guides"
       intro={<p>Plain-language guides for buyers, tenants and owners in Mumbai. General information, not legal advice.</p>}
       jsonLd={[itemListJsonLd(all, 'Guides')]}
+      image={{ src: '/stock/interior-bedroom.webp', position: '50% 50%' }}
+      wide
     >
-      <ul className="grid gap-4 sm:grid-cols-2">
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {GUIDES.map((g) => (
           <li key={g.slug}>
-            <Link href={`/guides/${g.slug}`} className="block h-full rounded-2xl border border-line p-5 hover:border-brand-600">
-              <span className="text-caption font-semibold uppercase tracking-wide text-brand-700">{g.audience}</span>
-              <span className="mt-1 block font-display text-h4 font-bold text-ink">{g.title}</span>
-              <span className="mt-1 block text-ui-sm text-slate">{g.summary}</span>
+            <Link href={`/guides/${g.slug}`} className="lift group flex h-full flex-col rounded-3xl bg-white p-6 ring-1 ring-sand-line sm:p-7">
+              <span className="eyebrow text-crimson-600">{g.audience}</span>
+              <span className="mt-3 block font-display text-h2 font-bold text-ink transition-colors group-hover:text-crimson-600">{g.title}</span>
+              <span className="mt-2 block text-ui text-slate">{g.summary}</span>
             </Link>
           </li>
         ))}
         {dbGuides.map((g) => (
           <li key={g.slug}>
-            <Link href={g.href} className="block h-full rounded-2xl border border-line p-5 hover:border-brand-600">
-              <span className="text-caption font-semibold uppercase tracking-wide text-brand-700">{g.categoryName ?? 'Guide'}</span>
-              <span className="mt-1 block font-display text-h4 font-bold text-ink">{g.title}</span>
-              {g.excerpt ? <span className="mt-1 block text-ui-sm text-slate">{g.excerpt}</span> : null}
+            <Link href={g.href} className="lift group flex h-full flex-col rounded-3xl bg-white p-6 ring-1 ring-sand-line sm:p-7">
+              <span className="eyebrow text-crimson-600">{g.categoryName ?? 'Guide'}</span>
+              <span className="mt-3 block font-display text-h2 font-bold text-ink transition-colors group-hover:text-crimson-600">{g.title}</span>
+              {g.excerpt ? <span className="mt-2 block text-ui text-slate">{g.excerpt}</span> : null}
             </Link>
           </li>
         ))}
         <li>
-          <Link href="/calculators/documents" className="block h-full rounded-2xl border border-line p-5 hover:border-brand-600">
-            <span className="text-caption font-semibold uppercase tracking-wide text-brand-700">Buyers</span>
-            <span className="mt-1 block font-display text-h4 font-bold text-ink">Documents checklist</span>
-            <span className="mt-1 block text-ui-sm text-slate">The papers to check before you buy a resale flat.</span>
+          <Link href="/calculators/documents" className="lift group flex h-full flex-col rounded-3xl bg-white p-6 ring-1 ring-sand-line sm:p-7">
+            <span className="eyebrow text-crimson-600">Buyers</span>
+            <span className="mt-3 block font-display text-h2 font-bold text-ink transition-colors group-hover:text-crimson-600">Documents checklist</span>
+            <span className="mt-2 block text-ui text-slate">The papers to check before you buy a resale flat.</span>
           </Link>
         </li>
       </ul>
       {dbGuides.length === 0 ? (
         <>
-          <h2 className="mt-10 font-display text-h4 font-bold text-ink">Coming soon</h2>
-          <ul className="mt-2 list-disc pl-5 text-slate">{UPCOMING.map((u) => <li key={u}>{u}</li>)}</ul>
+          <p className="eyebrow mt-16 text-crimson-600">Coming soon</p>
+          <h2 className="mt-3 font-display text-section font-bold tracking-display text-ink">More guides on the way</h2>
+          <ul className="mt-6 flex flex-wrap gap-2">{UPCOMING.map((u) => <li key={u} className="rounded-full bg-sand px-4 py-2 text-ui font-semibold text-ink">{u}</li>)}</ul>
         </>
       ) : null}
     </ContentPage>
