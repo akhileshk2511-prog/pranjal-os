@@ -16,6 +16,12 @@ env:
   SEED_DEMO_PASSWORD: Pranjal@2026
   LIVE_MODE: 'false'
   NEXT_TELEMETRY_DISABLED: '1'
+  # e2e runs against the production build (next start); these switch on the test-only helpers it relies on.
+  E2E_DEV_TOOLS: 'true'
+  PLAYGROUND_ENABLED: 'true'
+  MOCK_CALL_SPEED: fast
+  NEXT_PUBLIC_SITE_URL: http://localhost:3000
+  DATA_ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000c1c1c1
 
 jobs:
   verify:

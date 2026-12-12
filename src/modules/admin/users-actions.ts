@@ -7,6 +7,7 @@ import { diff } from '@/lib/audit';
 import { hashPassword } from '@/lib/auth/crypto';
 import type { Session } from '@/lib/auth/types';
 import { createUserInput, generateTempPassword, setActiveInput, updateUserInput } from './users-schema';
+import { devToolsEnabled } from '@/lib/dev-tools';
 
 async function assertRoleAllowed(tx: Tx, session: Session, roleId: string) {
   const [role] = await tx.select({ key: roles.key }).from(roles).where(and(eq(roles.id, roleId), isNull(roles.deletedAt))).limit(1);
@@ -64,7 +65,7 @@ export const createUser = action(
     await setMemberships(tx, session, id, input.teamIds);
     await audit({ action: 'create', entityType: 'users', entityId: id, summary: `Added ${values.fullName}`, changes: diff(null, { ...values, teamIds: input.teamIds }) });
     // The temporary password is returned once so the director can pass it on. Email invites arrive with M7 adapters.
-    return { id, tempPassword: process.env.NODE_ENV === 'production' ? null : tempPassword };
+    return { id, tempPassword: devToolsEnabled() ? tempPassword : null };
   },
 );
 

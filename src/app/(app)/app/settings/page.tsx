@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { PageHeader } from '@/components/app/page-header';
-import { Badge } from '@/components/ui/badge';
 import { requireSession } from '@/lib/auth';
 import type { AppModule } from '@/lib/auth/types';
 import { can } from '@/lib/rbac';
@@ -16,7 +15,6 @@ interface Entry {
   label: string;
   description: string;
   module: AppModule;
-  milestone?: string;
 }
 
 const GROUPS: { id: string; label: string; entries: Entry[] }[] = [
@@ -36,7 +34,7 @@ const GROUPS: { id: string; label: string; entries: Entry[] }[] = [
     entries: [
       { href: '/app/settings/roles', label: 'Roles and permissions', description: 'What each role can view, create, edit, delete and export', module: 'roles' },
       { href: '/app/settings/audit', label: 'Audit log', description: 'Every change, export and sensitive view, searchable', module: 'audit' },
-      { href: '/app/settings/api-keys', label: 'API keys', description: 'Keys for the public REST API and website forms', module: 'api_keys', milestone: 'M5' },
+      { href: '/app/settings/api-keys', label: 'API keys', description: 'Keys for the public REST API and website forms', module: 'api_keys' },
       { href: '/app/settings/security', label: 'Security and sessions', description: 'Signed-in devices and remote sign out', module: 'settings' },
     ],
   },
@@ -44,13 +42,13 @@ const GROUPS: { id: string; label: string; entries: Entry[] }[] = [
     id: 'sales',
     label: 'Sales setup',
     entries: [
-      { href: '/app/settings/pipelines', label: 'Pipelines and stages', description: 'Stages per deal type, required fields, lost reasons', module: 'settings', milestone: 'M4' },
-      { href: '/app/settings/routing', label: 'Lead routing', description: 'Who gets which lead, SLA timers and escalation', module: 'routing', milestone: 'M4' },
-      { href: '/app/settings/kiosk', label: 'Walk-in kiosk', description: 'Pair the front desk tablet, print the door QR code', module: 'walk_ins', milestone: 'M8' },
-      { href: '/app/settings/privacy', label: 'Privacy and consent', description: 'Data requests under the DPDP Act, consent records, retention', module: 'contacts', milestone: 'M16' },
-      { href: '/app/settings/dispositions', label: 'Call outcomes', description: 'Dispositions, hotkeys and retry timing for calls', module: 'calls', milestone: 'M6' },
-      { href: '/app/settings/templates', label: 'Message templates', description: 'WhatsApp, SMS (DLT) and email templates with approval status', module: 'templates', milestone: 'M7' },
-      { href: '/app/settings/integrations', label: 'Integrations', description: 'Portals, Meta, Google, telephony, WhatsApp', module: 'integrations', milestone: 'M5' },
+      { href: '/app/settings/pipelines', label: 'Pipelines and stages', description: 'Stages per deal type, required fields, lost reasons', module: 'settings' },
+      { href: '/app/settings/routing', label: 'Lead routing', description: 'Who gets which lead, SLA timers and escalation', module: 'routing' },
+      { href: '/app/settings/kiosk', label: 'Walk-in kiosk', description: 'Pair the front desk tablet, print the door QR code', module: 'walk_ins' },
+      { href: '/app/settings/privacy', label: 'Privacy and consent', description: 'Data requests under the DPDP Act, consent records, retention', module: 'contacts' },
+      { href: '/app/settings/dispositions', label: 'Call outcomes', description: 'Dispositions, hotkeys and retry timing for calls', module: 'calls' },
+      { href: '/app/settings/templates', label: 'Message templates', description: 'WhatsApp, SMS (DLT) and email templates with approval status', module: 'templates' },
+      { href: '/app/settings/integrations', label: 'Integrations', description: 'Portals, Meta, Google, telephony, WhatsApp', module: 'integrations' },
     ],
   },
 ];
@@ -77,7 +75,6 @@ async function SettingsIndex() {
                         <span className="block text-ui font-medium text-fg">{e.label}</span>
                         <span className="block text-ui-sm text-fg-muted">{e.description}</span>
                       </span>
-                      {e.milestone ? <Badge variant="brand">{e.milestone}</Badge> : null}
                       <ChevronRight className="size-4 text-fg-muted" aria-hidden />
                     </Link>
                   </li>

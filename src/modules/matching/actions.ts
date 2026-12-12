@@ -62,7 +62,7 @@ export const markMatchesShared = action(
       .set({ status: 'shared', sharedAt: new Date(), sharedBy: session.userId })
       .where(and(eq(matches.organisationId, session.orgId), inArray(matches.id, input.ids)))
       .returning({ id: matches.id });
-    setAudit({ entityId: rows[0]?.id ?? null, summary: `Shared ${rows.length} matches (share link arrives in M7)` });
+    setAudit({ entityId: rows[0]?.id ?? null, summary: `Shared ${rows.length} matches` });
     return { shared: rows.length };
   },
 );

@@ -9,6 +9,7 @@ import { ListingsMap } from '@/components/app/map';
 import { DataTable, DetailPanel, FactGrid, PanelSection, useDetailPanel, type DataColumn, type FilterDef } from '@/components/app/data';
 import { EmptyState } from '@/components/brand/empty-state';
 import { Badge } from '@/components/ui/badge';
+import { formatDate } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -215,7 +216,7 @@ export function BuildingsClient({
           { id: 'overview', label: 'Overview', content: <BuildingOverview b={current} amenityName={amenityName} year={year} /> },
           { id: 'listings', label: 'Listings', count: current.listingsCount, content: () => <BuildingListings id={current.id} /> },
           { id: 'owners', label: 'Owners', content: () => <BuildingOwners id={current.id} /> },
-          { id: 'documents', label: 'Documents', content: <Placeholder title="Society documents">OC, CC, society NOC and share certificate uploads arrive with the document vault in M9.</Placeholder> },
+          { id: 'documents', label: 'Documents', content: () => <BuildingDocuments id={current.id} /> },
         ] : []}
       />
 
@@ -374,6 +375,39 @@ function BuildingListings({ id }: { id: string }) {
   const q = useBuildingDetail(id);
   if (q.isPending) return <PanelLoading />;
   return <ListingMiniList items={q.data?.listings ?? []} empty="No listings in this building yet." />;
+}
+
+const DOC_LABEL: Record<string, string> = {
+  oc: 'Occupation certificate', cc: 'Commencement certificate', society_noc: 'Society NOC', index_ii: 'Index II',
+  title_deed: 'Title deed', property_tax_receipt: 'Property tax receipt', rera_certificate: 'MahaRERA certificate',
+};
+
+function BuildingDocuments({ id }: { id: string }) {
+  const q = useBuildingDetail(id);
+  if (q.isPending) return <PanelLoading />;
+  const docs = q.data?.documents ?? [];
+  if (!docs.length) {
+    return (
+      <Placeholder title="No society papers yet">
+        OC, CC, society NOC and similar papers attached to any listing or unit in this building show here. Add them from a listing&apos;s Documents tab.
+      </Placeholder>
+    );
+  }
+  return (
+    <ul className="divide-y divide-border rounded-md border border-border" data-testid="building-documents">
+      {docs.map((d) => (
+        <li key={d.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
+          <span className="min-w-0">
+            <span className="block truncate text-ui font-medium">{DOC_LABEL[d.kind] ?? d.kind}</span>
+            <span className="block text-caption text-fg-muted">
+              {[d.name, d.listingCode ? `on ${d.listingCode}` : null, d.expiresAt ? `expires ${formatDate(d.expiresAt)}` : null].filter(Boolean).join(', ')}
+            </span>
+          </span>
+          {d.verified ? <Badge variant="success">Verified</Badge> : <Badge variant="warning">Not verified</Badge>}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function BuildingOwners({ id }: { id: string }) {

@@ -77,6 +77,10 @@ const loadPanel = () => import("../detail/components/lead-panel");
 const loadSheet = () => import("./new-lead-form");
 const LeadPanel = dynamic(() => loadPanel().then((m) => m.LeadPanel));
 const NewLeadSheet = dynamic(() => loadSheet().then((m) => m.NewLeadSheet));
+const BookVisitDialog = dynamic(
+  () => import("@/modules/visits/components/book-visit-dialog").then((m) => m.BookVisitDialog),
+  { ssr: false },
+);
 const MergeDialog = dynamic(() => import("./merge-dialog").then((m) => m.MergeDialog));
 
 const WhatsAppComposer = dynamic(
@@ -178,6 +182,7 @@ export function LeadsView({
   }>(null);
   const [merge, setMerge] = React.useState<null | [string, string]>(null);
   const [waLead, setWaLead] = React.useState<null | { id: string; name: string }>(null);
+  const [visitLeadId, setVisitLeadId] = React.useState<string | null>(null);
   const filteredRef = React.useRef<LeadRow[]>(initial.rows);
 
   // Stream the remaining pages (keyset) in the background.
@@ -749,8 +754,7 @@ export function LeadsView({
       if (k === "c")
         void launchCall({ leadId: row.id });
       if (k === "w") setWaLead({ id: row.id, name: row.name });
-      if (k === "v")
-        toast(`Visit for ${row.name}: scheduling arrives with visits in M8`);
+      if (k === "v") setVisitLeadId(row.id);
     };
     function onKey(e: KeyboardEvent) {
       if (
@@ -810,6 +814,13 @@ export function LeadsView({
   return (
     <>
       <CallDock />
+      {visitLeadId ? (
+        <BookVisitDialog
+          leadId={visitLeadId}
+          open
+          onOpenChange={(o) => !o && setVisitLeadId(null)}
+        />
+      ) : null}
       {waLead ? (
         <WhatsAppComposer
           leadId={waLead.id}

@@ -1,5 +1,8 @@
-import { ComingSoon } from '@/components/app/coming-soon';
+import type { Metadata } from 'next';
+import { PartnersListPage } from '@/modules/partners-admin/components/partner-pages';
+
+export const metadata: Metadata = { title: 'Co-brokers' };
 
 export default function Page() {
-  return <ComingSoon href="/app/partners/co-brokers" />;
+  return <PartnersListPage kind="co_broker" />;
 }

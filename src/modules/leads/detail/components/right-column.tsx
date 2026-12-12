@@ -77,7 +77,7 @@ export function RightColumn({ lead, tasksSlot }: { lead: LeadRecord; tasksSlot?:
     <div>
       <AiSummaryCard leadId={lead.id} canEdit={lead.canEdit} />
       <RequirementCard lead={lead} />
-      <div className="border-b border-neutral-100 px-4 py-3">
+      <div id="lead-matches" className="scroll-mt-16 border-b border-neutral-100 px-4 py-3">
         <MatchesPanel requirementId={lead.id} />
       </div>
       {tasksSlot && <Section title="Tasks">{tasksSlot}</Section>}

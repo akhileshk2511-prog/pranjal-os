@@ -451,9 +451,9 @@ function OwnerOverview({ o }: { o: OwnerRow }) {
         <label className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2.5 text-ui">
           <span>
             <span className="block font-medium">Portal access</span>
-            <span className="block text-ui-sm text-fg-muted">Lets the owner see enquiries, visits and offers on their listings. Arrives with the owner portal in M12.</span>
+            <span className="block text-ui-sm text-fg-muted">Owners sign in at /portal with a one-time code sent to their phone to see enquiries, visits and offers on their listings. This turns on after their first sign-in.</span>
           </span>
-          <input type="checkbox" className="size-4" checked={o.portalAccess} disabled readOnly aria-describedby="portal-later" />
+          <input type="checkbox" className="size-4" checked={o.portalAccess} disabled readOnly />
         </label>
       </PanelSection>
       {o.notes ? (

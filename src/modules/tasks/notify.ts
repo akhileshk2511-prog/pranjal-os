@@ -1,5 +1,5 @@
-// In-app notification: a notifications row (bell) plus a live toast. Push, email and WhatsApp channels are mocks
-// until M7 wires the messaging adapters; they only log in development.
+// In-app notification: a notifications row (bell) plus a live toast. Other staff channels (push, email, WhatsApp)
+// are only logged here; nothing leaves the app from this helper.
 import { notifications } from '@/db/schema';
 import type { Tx } from '@/db/client';
 import { toastUser } from '@/lib/realtime/server';

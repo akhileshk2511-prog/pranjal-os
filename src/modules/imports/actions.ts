@@ -1,5 +1,6 @@
 'use server';
 // Import server actions: upload + preview, start (dry run or real), status.
+import { after } from 'next/server';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { imports } from '@/db/schema';
@@ -100,7 +101,8 @@ function startFor(entity: ImportEntity) {
           updatedBy: session.userId,
         })
         .where(eq(imports.id, input.importId));
-      await enqueue('import.run', { orgId: session.orgId, userId: session.userId, importId: input.importId }, { retryLimit: 0 });
+      // Queue after commit: a fast worker must not pick the job up and read the mapping before this update lands.
+      after(() => enqueue('import.run', { orgId: session.orgId, userId: session.userId, importId: input.importId }, { retryLimit: 0 }));
       return { queued: true };
     },
   );
