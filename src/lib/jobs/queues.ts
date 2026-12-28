@@ -43,6 +43,10 @@ export interface QueuePayloads {
   'call.insta': { orgId: string; leadId: string; userId: string };
   'queue.scrub': { orgId: string; queueId: string };
   'whatsapp.event': { event: import('@/integrations/whatsapp/types').WaEvent; attempt?: number };
+  /** Fetch a customer's file from WhatsApp. */
+  'whatsapp.media': { orgId: string; messageId: string; attempt?: number };
+  /** Let the bot answer one inbound message. */
+  'whatsapp.bot': { orgId: string; conversationId: string; messageId: string };
   'unit.hold.expire': { orgId: string; unitId: string; holdId: string };
 }
 
@@ -64,7 +68,7 @@ export const QUEUE_NAMES = [
   'pdf.render', 'media.process', 'workflow.run', 'ads.conversion', 'ads.audience', 'portal.syndicate',
   'report.scheduled', 'cache.revalidate', 'webhook.deliver',
   'telephony.event', 'call.insta', 'queue.scrub',
-  'whatsapp.event',
+  'whatsapp.event', 'whatsapp.media', 'whatsapp.bot',
   'unit.hold.expire',
 ] as const satisfies readonly QueueName[];
 

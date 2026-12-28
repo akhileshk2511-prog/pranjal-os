@@ -6,7 +6,7 @@ Turn adapters on one at a time, test with your own number or email, then move on
 
 | Adapter | What it does | Env to go live | Notes |
 | --- | --- | --- | --- |
-| `whatsapp` | WhatsApp Cloud API: sends, templates, inbound webhook | `WHATSAPP_PROVIDER`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`, `META_APP_SECRET` | Templates need Meta approval. See `docs/adapters/whatsapp.md` |
+| `whatsapp` | WhatsApp Cloud API: sends, templates, inbound webhook | None: connect in Settings, Integrations, WhatsApp. Or `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_WABA_ID`, `WHATSAPP_VERIFY_TOKEN`, `META_APP_SECRET` | Templates need Meta approval. See `docs/adapters/whatsapp.md` |
 | `sms` | MSG91 SMS with DLT | `SMS_PROVIDER=msg91`, `MSG91_AUTH_KEY`, `DLT_ENTITY_ID` | Every template needs a DLT template id; promotional SMS respect DND |
 | `email` | Resend or SES | `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | Dev mail lands in `/app/dev/mailbox` |
 | `telephony` | Click-to-call, masked numbers, recordings | `TELEPHONY_PROVIDER`, `TELEPHONY_WEBHOOK_SECRET` | See `docs/adapters/telephony.md`; promotional calls need a 140-series number |

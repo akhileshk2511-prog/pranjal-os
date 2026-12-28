@@ -1,6 +1,7 @@
 // Meta Conversions API and Custom Audiences adapter. Mock by default; real calls only with LIVE_MODE=true
 // plus META_PIXEL_ID / META_CAPI_TOKEN (events) or META_AD_ACCOUNT_ID / META_ADS_TOKEN (audiences).
 // Identifiers arrive already normalised and SHA-256 hashed: nothing readable leaves the server.
+import { graphBase } from '@/integrations/meta/graph';
 import { buildMetaCapiPayload, type ConversionInput } from '@/integrations/ads/conversions';
 import { isLive } from '@/integrations/ads/live';
 
@@ -33,7 +34,7 @@ export function mockMatched(members: { ph?: string; em?: string }[]): number {
   }).length;
 }
 
-const GRAPH = 'https://graph.facebook.com/v21.0';
+const GRAPH = graphBase();
 
 export const metaCapi = {
   name: 'meta' as const,

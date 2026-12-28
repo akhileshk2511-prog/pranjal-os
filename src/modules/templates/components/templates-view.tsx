@@ -3,7 +3,7 @@
 // (WhatsApp bubble, SMS with part count and DLT pattern, or an email frame).
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, Mail, MessageCircle, MessageSquareText, Plus, Send, Trash2 } from 'lucide-react';
+import { CheckCircle2, Mail, MessageCircle, MessageSquareText, Plus, RefreshCw, Send, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { EmptyState } from '@/components/brand/empty-state';
 import { cn } from '@/lib/utils';
 import { Field, type FieldErrors } from '@/modules/admin/components/form-bits';
-import { deleteTemplate, saveTemplate, submitTemplate } from '../actions';
+import { checkTemplateApprovals, deleteTemplate, saveTemplate, submitTemplate } from '../actions';
 import { MERGE_FIELDS, renderTemplate, SAMPLE_CONTEXT, textToHtml, type TemplateVariable } from '../render';
 import { lintTemplate, type Channel } from '../validate';
 import { CATEGORIES } from '../schema';
@@ -37,6 +37,7 @@ interface Draft {
   variables: TemplateVariable[];
   dltTemplateId: string;
   senderId: string;
+  buttons: TemplateDto['buttons'];
 }
 
 const blank = (channel: Channel): Draft => ({
@@ -49,6 +50,7 @@ const blank = (channel: Channel): Draft => ({
   variables: [{ key: 'first_name', field: 'contact.firstName', fallback: 'there' }],
   dltTemplateId: '',
   senderId: '',
+  buttons: [],
 });
 
 const toDraft = (t: TemplateDto): Draft => ({
@@ -62,9 +64,10 @@ const toDraft = (t: TemplateDto): Draft => ({
   variables: t.variables,
   dltTemplateId: t.dltTemplateId ?? '',
   senderId: t.senderId ?? '',
+  buttons: t.buttons,
 });
 
-export function TemplatesView({ templates, canEdit }: { templates: TemplateDto[]; canEdit: boolean }) {
+export function TemplatesView({ templates, canEdit, whatsappLive = false }: { templates: TemplateDto[]; canEdit: boolean; whatsappLive?: boolean }) {
   const router = useRouter();
   const [channel, setChannel] = React.useState<Channel>('whatsapp');
   const list = templates.filter((t) => t.channel === channel);
@@ -113,7 +116,7 @@ export function TemplatesView({ templates, canEdit }: { templates: TemplateDto[]
       body: draft.body,
       footer: draft.footer || null,
       variables: draft.variables,
-      buttons: [],
+      buttons: draft.buttons.filter((b) => b.label.trim()),
       dltTemplateId: draft.dltTemplateId || null,
       senderId: draft.senderId || null,
     });
@@ -136,6 +139,18 @@ export function TemplatesView({ templates, canEdit }: { templates: TemplateDto[]
     setBusy(false);
     if (!res.ok) return void toast.error(res.error);
     toast.success(res.data.approval === 'approved' ? 'Approved (mock provider)' : 'Submitted for approval');
+    router.refresh();
+  };
+
+  const check = async () => {
+    setBusy(true);
+    const res = await checkTemplateApprovals({});
+    setBusy(false);
+    if (!res.ok) return void toast.error(res.error);
+    const extra = res.data.onlyAtMeta.length;
+    toast.success(res.data.changed ? `${res.data.changed} updated from Meta` : 'Nothing new from Meta', {
+      description: extra ? `${extra} more on Meta that are not in the CRM: ${res.data.onlyAtMeta.slice(0, 5).join(', ')}` : undefined,
+    });
     router.refresh();
   };
 
@@ -172,6 +187,11 @@ export function TemplatesView({ templates, canEdit }: { templates: TemplateDto[]
         {canEdit ? (
           <Button variant="secondary" size="sm" onClick={() => setDraft(blank(channel))}>
             <Plus aria-hidden /> New {CHANNEL_META[channel].label} template
+          </Button>
+        ) : null}
+        {canEdit && whatsappLive && channel === 'whatsapp' ? (
+          <Button variant="ghost" size="sm" disabled={busy} onClick={() => void check()}>
+            <RefreshCw aria-hidden /> Check for updates from Meta
           </Button>
         ) : null}
         <ul className="flex flex-col gap-1" data-testid="template-list">
@@ -277,6 +297,33 @@ export function TemplatesView({ templates, canEdit }: { templates: TemplateDto[]
                 <Input id="tpl-footer" value={draft.footer} onChange={(e) => setDraft({ ...draft, footer: e.target.value })} disabled={!canEdit} />
               </Field>
             ) : null}
+            {draft.channel === 'whatsapp' ? (
+              <fieldset className="flex flex-col gap-1.5">
+                <legend className="mb-1 text-ui-sm font-medium">Reply buttons (optional)</legend>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {[0, 1, 2].map((i) => {
+                    const b = draft.buttons[i];
+                    return (
+                      <Input
+                        key={i}
+                        aria-label={`Button ${i + 1}`}
+                        placeholder={['Book a visit', 'Call me', 'Not interested'][i]}
+                        maxLength={25}
+                        value={b?.label ?? ''}
+                        disabled={!canEdit || i > draft.buttons.length || (!!b && b.kind !== 'quick_reply')}
+                        onChange={(e) => {
+                          const buttons = [...draft.buttons];
+                          buttons[i] = { kind: 'quick_reply', label: e.target.value };
+                          setDraft({ ...draft, buttons: e.target.value ? buttons : buttons.filter((_, j) => j !== i) });
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+                <p className="text-caption text-fg-muted">The customer taps one and it arrives as their reply.</p>
+              </fieldset>
+            ) : null}
+            {current?.approval === 'rejected' && current.rejectionReason ? <p className="text-ui-sm text-danger-text">{current.rejectionReason}</p> : null}
             {draft.channel === 'sms' ? (
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field id="tpl-dlt" label="DLT template id" hint="19 digits from the operator portal" error={errors.dltTemplateId}>
@@ -342,6 +389,9 @@ export function TemplatesView({ templates, canEdit }: { templates: TemplateDto[]
                   {preview}
                   {draft.footer ? <p className="mt-1 text-caption text-neutral-500">{draft.footer}</p> : null}
                 </div>
+                {draft.buttons.map((b, i) => (
+                  <p key={i} className="mt-1 max-w-[85%] rounded-lg bg-white px-3 py-1.5 text-center text-ui-sm text-info">{b.label}</p>
+                ))}
               </div>
             )}
             {draft.channel === 'sms' && lint?.segments ? (

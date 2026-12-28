@@ -4,7 +4,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { ArrowLeft, CheckCircle2, ExternalLink, FlaskConical, Inbox, RotateCcw, Search, UserPlus } from 'lucide-react';
+import { ArrowLeft, Bot, CheckCircle2, ExternalLink, FlaskConical, Inbox, RotateCcw, Search, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,7 @@ import { formatRelative } from '@/lib/format';
 import { useRealtime } from '@/lib/realtime/client';
 import { hasModifier, isTypingTarget } from '@/lib/shortcuts';
 import { cn } from '@/lib/utils';
-import { assignConversation, loadConversations, loadCounts, loadOlder, loadThread, markConversationRead, setConversationStatus, simulateInbound } from '../actions';
+import { assignConversation, loadConversations, loadCounts, loadOlder, loadThread, markConversationRead, reactMessage, setBotPaused, setConversationStatus, simulateInbound } from '../actions';
 import {
   CHANNEL_LABEL,
   INBOX_CHANNELS,
@@ -86,6 +86,7 @@ export function InboxClient({
   const [threads, setThreads] = React.useState<Record<string, Thread>>({});
   const [q, setQ] = React.useState(initialFilter.q ?? '');
   const [assignOpen, setAssignOpen] = React.useState(false);
+  const [replyTo, setReplyTo] = React.useState<MessageItem | null>(null);
   const filterRef = React.useRef(filter);
   filterRef.current = filter;
   const first = React.useRef(true);
@@ -212,6 +213,24 @@ export function InboxClient({
   );
 
   // ---------- actions ----------
+  const startReply = React.useCallback((m: MessageItem) => {
+    setReplyTo(m);
+    document.getElementById(composerInputId(m.conversationId))?.focus();
+  }, []);
+  const react = React.useCallback(async (m: MessageItem, emoji: string | null) => {
+    const r = await reactMessage({ messageId: m.id, emoji });
+    if (!r.ok) return void toast.error(r.error);
+    patchThread(m.conversationId, (t) => ({ ...t, messages: t.messages.map((x) => (x.id === m.id ? { ...x, reactions: { ...x.reactions, us: emoji ?? undefined } } : x)) }));
+  }, [patchThread]);
+
+  const toggleBot = React.useCallback(async () => {
+    if (!conv) return;
+    const r = await setBotPaused({ id: conv.id, paused: !conv.botPaused });
+    if (!r.ok) return void toast.error(r.error);
+    onConversation(r.data);
+    toast.success(r.data.botPaused ? 'The bot will stay out of this chat' : 'The bot can answer this chat again');
+  }, [conv, onConversation]);
+
   const assign = React.useCallback(
     async (userId: string | null) => {
       if (!selected) return;
@@ -412,7 +431,7 @@ export function InboxClient({
               <Button size="icon-sm" variant="ghost" className="md:hidden" onClick={() => setSelected(null)} aria-label="Back to conversations">
                 <ArrowLeft />
               </Button>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-40">
                 <h2 className="truncate text-ui font-semibold" data-testid="thread-title">
                   {conv.contactName}
                 </h2>
@@ -450,6 +469,11 @@ export function InboxClient({
                   ) : null}
                 </DropdownMenuContent>
               </DropdownMenu>
+              {thread?.botEnabled ? (
+                <Button size="sm" variant={conv.botPaused ? 'secondary' : 'ghost'} onClick={() => void toggleBot()} data-testid="bot-toggle">
+                  <Bot /> {conv.botPaused ? 'Resume bot' : 'Pause bot'}
+                </Button>
+              ) : null}
               <Button size="sm" variant="ghost" onClick={() => void toggleClosed()} title={conv.status === 'closed' ? 'Reopen (E)' : 'Close (E)'} data-testid="close-button">
                 {conv.status === 'closed' ? <RotateCcw /> : <CheckCircle2 />} {conv.status === 'closed' ? 'Reopen' : 'Close'}
               </Button>
@@ -457,6 +481,7 @@ export function InboxClient({
             <ThreadMessages
               key={conv.id}
               thread={thread}
+              {...(conv.channel === 'whatsapp' && !thread?.doNotContact ? { onReply: startReply, onReact: (m: MessageItem, e: string | null) => void react(m, e) } : {})}
               onOlder={async () => {
                 if (!thread?.messages[0]) return;
                 const r = await loadOlder({ id: conv.id, before: thread.messages[0].createdAt });
@@ -471,6 +496,8 @@ export function InboxClient({
                 canned={canned}
                 blockedReason={thread.doNotContact ? 'This contact asked not to be contacted. Internal notes only.' : null}
                 onSent={onSent}
+                replyTo={replyTo?.conversationId === conv.id ? replyTo : null}
+                onClearReply={() => setReplyTo(null)}
               />
             ) : null}
           </>

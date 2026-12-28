@@ -16,7 +16,7 @@ import { visitReminderTick } from '@/modules/visits/jobs';
 import { keysOverdueTick } from '@/modules/keys/jobs';
 import { workflowRunJob, workflowTick } from '@/modules/workflows/jobs';
 import { leaseRenewalTick } from '@/modules/leases/jobs';
-import { whatsappEvent } from './handlers/whatsapp';
+import { whatsappBot, whatsappEvent, whatsappMedia } from './handlers/whatsapp';
 import { unitHoldExpire } from '@/modules/inventory/jobs';
 
 export async function registerHandlers(boss: PgBoss): Promise<QueueName[]> {
@@ -65,6 +65,8 @@ export async function registerHandlers(boss: PgBoss): Promise<QueueName[]> {
   await boss.work('email.campaign', fast, emailCampaign);
   // Delayed jobs (mock receipts) never NOTIFY when they come due, so poll often instead of relying on the 30 s backstop.
   await boss.work('whatsapp.event', { pollingIntervalSeconds: 0.5, notifyPollingIntervalSeconds: 0.5, batchSize: 20, localConcurrency: 2, burstWhenBatchFull: true }, whatsappEvent);
+  await boss.work('whatsapp.media', { pollingIntervalSeconds: 1, batchSize: 5, localConcurrency: 2 }, whatsappMedia);
+  await boss.work('whatsapp.bot', { pollingIntervalSeconds: 1, batchSize: 1, localConcurrency: 3 }, whatsappBot);
   // M10: unit holds end on time (delayed jobs, so poll every second).
   await boss.work('unit.hold.expire', { pollingIntervalSeconds: 1, batchSize: 20 }, unitHoldExpire);
   // M11 lane B: offline conversions (Meta CAPI, Google) and audience uploads.
@@ -78,7 +80,7 @@ export async function registerHandlers(boss: PgBoss): Promise<QueueName[]> {
   });
   // M11: workflow wake-ups are delayed jobs too, so poll every second.
   await boss.work('workflow.run', { pollingIntervalSeconds: 1, batchSize: 10 }, workflowRunJob);
-  return ['workflow.run', 'ads.conversion', 'ads.audience', 'lease.renewal', 'unit.hold.expire', 'msg.broadcast', 'email.campaign', 'whatsapp.event', 'telephony.event', 'call.insta', 'queue.scrub', 'lead.ingest', 'lead.sla', 'lead.route', 'reminder.tick', 'digest.daily', 'lead.score', 'lead.score.nightly', 'system.ping', 'notifications.deliver', 'media.process', 'match.listing', 'match.requirement', 'import.run'];
+  return ['workflow.run', 'ads.conversion', 'ads.audience', 'lease.renewal', 'unit.hold.expire', 'msg.broadcast', 'email.campaign', 'whatsapp.event', 'whatsapp.media', 'whatsapp.bot', 'telephony.event', 'call.insta', 'queue.scrub', 'lead.ingest', 'lead.sla', 'lead.route', 'reminder.tick', 'digest.daily', 'lead.score', 'lead.score.nightly', 'system.ping', 'notifications.deliver', 'media.process', 'match.listing', 'match.requirement', 'import.run'];
 }
 
 /** Cron schedules. Handlers for these queues arrive in later milestones; scheduling is opt-in until then. */

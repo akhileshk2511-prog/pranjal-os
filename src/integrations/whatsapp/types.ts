@@ -24,14 +24,22 @@ export interface WaInboundEvent {
   orgId?: string;
   /** Provider message id (wamid...). Used for idempotency. */
   externalId: string;
-  /** Customer number, E.164 with +. */
+  /** Customer number, E.164 with +. Empty when WhatsApp hides it (the person uses a username); see userId. */
   from: string;
+  /** WhatsApp's id for this person with our business, e.g. IN.1349120865530274. Meta sends it since April 2026. */
+  userId?: string;
+  /** Our phone number id, to ignore events for a number that is not ours. */
+  phoneNumberId?: string;
   /** Our business number, E.164 with +, when the provider says. */
   to?: string;
   profileName?: string;
   at: string; // ISO
-  kind: 'text' | WaMediaKind | 'interactive' | 'button' | 'location' | 'unknown';
+  kind: 'text' | WaMediaKind | 'interactive' | 'button' | 'location' | 'reaction' | 'unknown';
   text?: string;
+  /** Provider id of the message the customer replied to. */
+  replyTo?: string;
+  /** For kind 'reaction': which message, and the emoji (null when they took it back). */
+  reaction?: { messageId: string; emoji: string | null };
   media?: { mediaId?: string; url?: string; mime?: string; caption?: string; filename?: string };
   referral?: WaReferral;
   /** The raw message object, kept for the CTWA lead pipeline. */
@@ -43,6 +51,7 @@ export interface WaStatusEvent {
   provider: WhatsAppProviderKey;
   orgId?: string;
   providerMessageId: string;
+  phoneNumberId?: string;
   status: WaDeliveryStatus;
   at: string;
   error?: string;
@@ -50,12 +59,27 @@ export interface WaStatusEvent {
 
 export type WaEvent = WaInboundEvent | WaStatusEvent;
 
+/** Meta's verdict on a template, from the message_template_status_update webhook. */
+export interface WaTemplateUpdate {
+  templateId: string;
+  status: string;
+  reason?: string;
+}
+
 interface SendBase {
   orgId: string;
   /** Our internal messages.id; echoed by the mock, sent as biz_opaque_callback_data to Meta. */
   messageId: string;
-  /** Customer number, E.164. */
+  /** Customer number, E.164, or their WhatsApp user id when the number is hidden. */
   to: string;
+  /** Provider id of the message this one quotes. */
+  replyTo?: string;
+}
+export interface SendReactionRequest extends SendBase {
+  /** Provider id of the message to react to. */
+  target: string;
+  /** Null takes our reaction back. */
+  emoji: string | null;
 }
 export interface SendTextRequest extends SendBase {
   body: string;
@@ -73,13 +97,17 @@ export interface SendTemplateRequest extends SendBase {
 export interface SendMediaRequest extends SendBase {
   kind: WaMediaKind;
   url: string;
+  /** File bytes. Real providers upload these, so the file never needs a public link. */
+  file?: { data: Buffer; mime: string };
   caption?: string;
   filename?: string;
 }
 export interface SendInteractiveRequest extends SendBase {
   body: string;
-  /** Up to 3 reply buttons. */
-  buttons: { id: string; title: string }[];
+  /** Up to 3 reply buttons, 20 characters each. */
+  buttons?: { id: string; title: string }[];
+  /** Or a menu of up to 10 choices behind one button. */
+  list?: { button: string; rows: { id: string; title: string; description?: string }[] };
   footer?: string;
 }
 
@@ -101,8 +129,10 @@ export interface WhatsAppAdapter {
   sendTemplate(req: SendTemplateRequest): Promise<SendResult>;
   sendMedia(req: SendMediaRequest): Promise<SendResult>;
   sendInteractive(req: SendInteractiveRequest): Promise<SendResult>;
+  /** React to a customer's message with an emoji. */
+  sendReaction(req: SendReactionRequest): Promise<SendResult>;
   /** Blue ticks for the customer's message. */
-  markRead(orgId: string, providerMessageId: string): Promise<void>;
+  markRead(orgId: string, providerMessageId: string, typing?: boolean): Promise<void>;
   /** Verify the provider signature and parse a webhook into normalised events. */
   parseWebhook(req: { headers: Headers; body: string; query: URLSearchParams }): Promise<ParsedWaWebhook>;
 }

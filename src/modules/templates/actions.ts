@@ -1,7 +1,11 @@
 'use server';
 import { and, eq, isNull, ne } from 'drizzle-orm';
+import { z } from 'zod';
 import { messageTemplates } from '@/db/schema';
+import { explainMetaError } from '@/integrations/meta/graph';
 import { action, ActionError } from '@/lib/action';
+import { waConnection } from '@/modules/whatsapp/connection';
+import { submitToMeta, syncFromMeta } from './meta-sync';
 import { lintTemplate } from './validate';
 import { idInput, saveTemplateInput } from './schema';
 import { toDto, type TemplateDto } from './queries';
@@ -46,8 +50,10 @@ export const saveTemplate = action(
       // Any edit to an approved WhatsApp or SMS template sends it back for approval.
       const [cur] = await tx.select().from(messageTemplates).where(eq(messageTemplates.id, input.id)).limit(1);
       if (!cur) throw new ActionError('Template not found');
-      const changed = cur.body !== input.body || cur.subject !== values.subject || cur.footer !== values.footer;
-      const approval = input.channel === 'email' ? 'approved' : changed && cur.approval === 'approved' ? 'draft' : cur.approval;
+      const changed =
+        cur.body !== input.body || cur.subject !== values.subject || cur.footer !== values.footer || cur.name !== input.name || cur.language !== input.language || cur.category !== input.category ||
+        cur.buttons.map((b) => `${b.kind}:${b.label}:${b.value ?? ''}`).join() !== input.buttons.map((b) => `${b.kind}:${b.label}:${b.value ?? ''}`).join();
+      const approval = input.channel === 'email' ? 'approved' : changed ? 'draft' : cur.approval;
       const [row] = await tx.update(messageTemplates).set({ ...values, approval }).where(eq(messageTemplates.id, input.id)).returning();
       setAudit({ summary: `Edited template ${input.name}` });
       return toDto(row!);
@@ -74,14 +80,38 @@ export const submitTemplate = action(
     if (lint.errors.length) throw new ActionError(lint.errors[0]!);
     if (cur.channel === 'sms' && (!cur.dltTemplateId || !cur.senderId)) throw new ActionError('Add the DLT template id and header before submitting');
     const live = process.env.LIVE_MODE === 'true';
-    const approval = live ? 'pending' : 'approved';
+    let approval: 'pending' | 'approved' | 'rejected' | 'paused' = live ? 'pending' : 'approved';
+    let providerTemplateId = cur.providerTemplateId ?? (live ? null : `mock-${cur.name}`);
+    if (live && cur.channel === 'whatsapp') {
+      const conn = await waConnection(tx);
+      if (!conn) throw new ActionError('Connect your number in Settings, WhatsApp first');
+      try {
+        ({ id: providerTemplateId, approval } = await submitToMeta(conn, cur));
+      } catch (e) {
+        throw new ActionError(explainMetaError(e));
+      }
+    }
     const [row] = await tx
       .update(messageTemplates)
-      .set({ approval, rejectionReason: null, providerTemplateId: cur.providerTemplateId ?? (live ? null : `mock-${cur.name}`) })
+      .set({ approval, rejectionReason: null, providerTemplateId })
       .where(eq(messageTemplates.id, input.id))
       .returning();
     setAudit({ summary: `${live ? 'Submitted' : 'Approved (mock)'} template ${cur.name}` });
     return toDto(row!);
+  },
+);
+
+/** Ask Meta for the current state of every WhatsApp template. */
+export const checkTemplateApprovals = action(
+  { module: 'templates', perm: 'edit', input: z.object({}), tags: [TAG] },
+  async ({ tx }): Promise<{ changed: number; onlyAtMeta: string[] }> => {
+    const conn = await waConnection(tx);
+    if (!conn) throw new ActionError('Connect your number in Settings, WhatsApp first');
+    try {
+      return await syncFromMeta(tx, conn);
+    } catch (e) {
+      throw new ActionError(explainMetaError(e));
+    }
   },
 );
 

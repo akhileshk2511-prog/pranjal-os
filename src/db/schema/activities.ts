@@ -238,11 +238,13 @@ export const conversations = pgTable(
     provider: text().notNull().default('mock'),
     externalThreadId: text(),
     channelAddress: text(), // the contact's phone, email or IG handle
+    displayName: text(), // the sender's own profile name, shown until they are a contact
     lastMessageAt: tstz(),
     lastInboundAt: tstz(), // WhatsApp 24 hour window
     lastMessagePreview: text(),
     unreadCount: integer().notNull().default(0),
     snoozedUntil: tstz(),
+    botPausedAt: tstz(), // set when the WhatsApp bot hands over to a person; null lets it answer
   },
   (t) => [
     index().on(t.organisationId, t.assignedUserId, t.status, t.lastMessageAt),
@@ -371,7 +373,14 @@ export const messages = pgTable(
     broadcastId: uuid().references(() => broadcasts.id),
     trackedLinkId: uuid().references(() => trackedLinks.id),
     body: text(),
-    media: jsonb().$type<{ mediaId?: string; url?: string; mime?: string; caption?: string }[]>().notNull().default([]),
+    /** mediaId: our storage key. waMediaId: WhatsApp's id, until the file has been fetched. */
+    media: jsonb().$type<{ mediaId?: string; waMediaId?: string; failed?: boolean; url?: string; mime?: string; caption?: string; filename?: string }[]>().notNull().default([]),
+    /** The message this one quotes. */
+    replyToId: uuid(),
+    /** Emoji on this message, one from the customer and one from us. */
+    reactions: jsonb().$type<{ customer?: string; us?: string }>().notNull().default({}),
+    /** WhatsApp reply buttons or list menu sent with the message. */
+    interactive: jsonb().$type<{ button?: string; options: { id: string; title: string; description?: string }[] }>(),
     isInternalNote: boolean().notNull().default(false),
     isAiDraft: boolean().notNull().default(false),
     status: messageStatus().notNull().default('queued'),

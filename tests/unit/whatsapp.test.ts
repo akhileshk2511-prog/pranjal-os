@@ -75,7 +75,7 @@ describe('Cloud API webhook parsing', () => {
     expect(ev[0]).toMatchObject({ kind: 'image', text: 'Hall', media: { mediaId: 'media1', mime: 'image/jpeg' } });
     expect(ev[1]).toMatchObject({ kind: 'interactive', text: 'Yes' });
     expect(ev[2]).toMatchObject({ type: 'status', providerMessageId: 'out1', status: 'read', at: new Date(1765533600 * 1000).toISOString() });
-    expect(ev[3]).toMatchObject({ type: 'status', status: 'failed', error: 'Message undeliverable' });
+    expect(ev[3]).toMatchObject({ type: 'status', status: 'failed', error: expect.stringMatching(/may not be on WhatsApp/) });
   });
   it('verifies X-Hub-Signature-256', () => {
     const raw = '{"a":1}';
@@ -144,7 +144,7 @@ describe('templates and inbox helpers', () => {
   });
   const conv = (id: string, at: string, extra: Partial<ConversationItem> = {}): ConversationItem => ({
     id, channel: 'whatsapp', status: 'open', contactId: null, contactName: id, addressMasked: null, leadId: null, leadCode: null,
-    assignedUserId: null, assignedName: null, lastMessageAt: at, lastInboundAt: at, preview: null, unreadCount: 0, ...extra,
+    assignedUserId: null, assignedName: null, lastMessageAt: at, lastInboundAt: at, preview: null, unreadCount: 0, botPaused: false, ...extra,
   });
   it('keeps the list newest first and drops rows that stop matching the view', () => {
     let list = [conv('a', '2026-12-12T09:00:00Z'), conv('b', '2026-12-12T08:00:00Z')];
@@ -160,7 +160,7 @@ describe('templates and inbox helpers', () => {
   it('appends or replaces messages by id', () => {
     const m = (id: string, at: string): MessageItem => ({
       id, conversationId: 'c', direction: 'inbound', body: id, media: [], isInternalNote: false, isAiDraft: false, status: 'received',
-      senderUserId: null, senderName: null, templateName: null, error: null, createdAt: at, deliveredAt: null, readAt: null,
+      senderUserId: null, senderName: null, templateName: null, error: null, replyTo: null, reactions: {}, interactive: null, createdAt: at, deliveredAt: null, readAt: null,
     });
     let l = [m('1', '2026-12-12T09:00:00Z')];
     l = upsertMessage(l, m('2', '2026-12-12T09:01:00Z'));

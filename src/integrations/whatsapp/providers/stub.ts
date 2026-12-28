@@ -1,12 +1,14 @@
 // Real WhatsApp providers. Each refuses to send until LIVE_MODE=true and its keys are set. Meta Cloud API is
 // implemented (it is the reference every BSP wraps); the BSPs are documented stubs that parse Meta-shaped
 // webhooks and throw on send until Pranjal picks a vendor (docs/adapters/whatsapp.md lists endpoints per BSP).
-import { GRAPH_VERSION, interactivePayload, mediaPayload, parseCloudWebhook, readPayload, templatePayload, textPayload, verifyHubSignature } from '../cloud';
+import { explainMetaError, graph, MetaGraphError } from '@/integrations/meta/graph';
+import { interactivePayload, listPayload, mediaPayload, parseCloudWebhook, reactionPayload, readPayload, templatePayload, textPayload, verifyHubSignature, withReply } from '../cloud';
 import {
   WhatsAppNotConfiguredError,
   type ParsedWaWebhook,
   type SendInteractiveRequest,
   type SendMediaRequest,
+  type SendReactionRequest,
   type SendResult,
   type SendTemplateRequest,
   type SendTextRequest,
@@ -29,7 +31,7 @@ export const WA_PROVIDERS: Record<Exclude<WhatsAppProviderKey, 'mock'>, WaProvid
     key: 'meta_cloud',
     label: 'Meta WhatsApp Cloud API',
     envKeys: ['WHATSAPP_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID', 'META_APP_SECRET'],
-    sendEndpoint: `https://graph.facebook.com/${GRAPH_VERSION}/{phone_number_id}/messages`,
+    sendEndpoint: 'https://graph.facebook.com/{version}/{phone_number_id}/messages',
     signatureHeader: 'x-hub-signature-256',
     secretEnv: 'META_APP_SECRET',
   },
@@ -42,11 +44,13 @@ export const WA_PROVIDERS: Record<Exclude<WhatsAppProviderKey, 'mock'>, WaProvid
 
 export class StubWhatsApp implements WhatsAppAdapter {
   readonly key: Exclude<WhatsAppProviderKey, 'mock'>;
-  readonly live: boolean;
 
   constructor(protected readonly d: WaProviderDescriptor) {
     this.key = d.key;
-    this.live = process.env.LIVE_MODE === 'true' && d.envKeys.every((k) => !!process.env[k]);
+  }
+
+  get live(): boolean {
+    return process.env.LIVE_MODE === 'true' && this.d.envKeys.every((k) => !!process.env[k]);
   }
 
   protected guard(): void {
@@ -62,16 +66,19 @@ export class StubWhatsApp implements WhatsAppAdapter {
   }
 
   sendText(r: SendTextRequest) {
-    return this.post(textPayload(r.to, r.body, r.previewUrl));
+    return this.post(withReply(textPayload(r.to, r.body, r.previewUrl), r.replyTo));
   }
   sendTemplate(r: SendTemplateRequest) {
     return this.post(templatePayload(r.to, r.templateName, r.language, r.variables, r.headerMedia));
   }
   sendMedia(r: SendMediaRequest) {
-    return this.post(mediaPayload(r.to, r.kind, r.url, r.caption, r.filename));
+    return this.post(withReply(mediaPayload(r.to, r.kind, r.url, r.caption, r.filename), r.replyTo));
   }
   sendInteractive(r: SendInteractiveRequest) {
-    return this.post(interactivePayload(r.to, r.body, r.buttons, r.footer));
+    return this.post(withReply(r.list ? listPayload(r.to, r.body, r.list, r.footer) : interactivePayload(r.to, r.body, r.buttons ?? [], r.footer), r.replyTo));
+  }
+  sendReaction(r: SendReactionRequest) {
+    return this.post(reactionPayload(r.to, r.target, r.emoji));
   }
   async markRead(_orgId: string, providerMessageId: string): Promise<void> {
     if (!this.live) return;
@@ -94,22 +101,65 @@ export class StubWhatsApp implements WhatsAppAdapter {
   }
 }
 
-/** Meta Cloud API: the one real implementation. Still inert unless LIVE_MODE=true and the keys are set. */
+export interface MetaCloudCredentials {
+  token: string;
+  phoneNumberId: string;
+}
+
+/**
+ * Meta Cloud API: the one real implementation. Uses the credentials saved in Settings, WhatsApp (see
+ * modules/whatsapp/connection.ts) or, without them, the WHATSAPP_* env keys. Inert unless LIVE_MODE=true.
+ */
 export class MetaCloudWhatsApp extends StubWhatsApp {
-  constructor() {
+  constructor(private readonly creds?: MetaCloudCredentials) {
     super(WA_PROVIDERS.meta_cloud);
   }
+  override get live(): boolean {
+    return process.env.LIVE_MODE === 'true' && (!!this.creds || this.d.envKeys.every((k) => !!process.env[k]));
+  }
+  protected override guard(): void {
+    if (this.creds && process.env.LIVE_MODE === 'true') return;
+    super.guard();
+  }
+  private get auth(): MetaCloudCredentials {
+    return this.creds ?? { token: process.env.WHATSAPP_TOKEN!, phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID! };
+  }
+
   protected override async post(payload: Record<string, unknown>): Promise<SendResult> {
     this.guard();
-    const url = `https://graph.facebook.com/${GRAPH_VERSION}/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, 'content-type': 'application/json' },
-      body: JSON.stringify(payload),
-      cache: 'no-store',
-    });
-    const j = (await res.json().catch(() => ({}))) as { messages?: { id: string }[]; error?: { message?: string } };
-    if (!res.ok || !j.messages?.[0]) throw new Error(`WhatsApp Cloud API ${res.status}: ${j.error?.message ?? 'send failed'}`);
+    const { token, phoneNumberId } = this.auth;
+    let j: { messages?: { id: string }[] };
+    try {
+      j = await graph(`${phoneNumberId}/messages`, { token, method: 'POST', body: payload });
+    } catch (e) {
+      throw e instanceof MetaGraphError ? new Error(explainMetaError(e)) : e;
+    }
+    if (!j.messages?.[0]) throw new Error('Meta did not confirm the message. Try again.');
     return { providerMessageId: j.messages[0].id, status: 'sent' };
+  }
+
+  /** Files are uploaded to Meta and sent by id, so private attachments never need a public link. */
+  override async sendMedia(r: SendMediaRequest): Promise<SendResult> {
+    this.guard();
+    if (!r.file) return super.sendMedia(r);
+    const { token, phoneNumberId } = this.auth;
+    const form = new FormData();
+    form.set('messaging_product', 'whatsapp');
+    form.set('type', r.file.mime);
+    form.set('file', new Blob([new Uint8Array(r.file.data)], { type: r.file.mime }), r.filename ?? 'file');
+    let id: string;
+    try {
+      id = (await graph<{ id: string }>(`${phoneNumberId}/media`, { token, method: 'POST', form, timeoutMs: 60_000 })).id;
+    } catch (e) {
+      throw e instanceof MetaGraphError ? new Error(explainMetaError(e)) : e;
+    }
+    return this.post(withReply(mediaPayload(r.to, r.kind, { id }, r.caption, r.filename), r.replyTo));
+  }
+
+  /** Also shows "typing..." to the customer when asked, which clears after 25 s or on our reply. */
+  override async markRead(_orgId: string, providerMessageId: string, typing = false): Promise<void> {
+    if (!this.live) return;
+    const { token, phoneNumberId } = this.auth;
+    await graph(`${phoneNumberId}/messages`, { token, method: 'POST', body: { ...readPayload(providerMessageId), ...(typing ? { typing_indicator: { type: 'text' } } : {}) } }).catch(() => undefined);
   }
 }

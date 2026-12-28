@@ -7,7 +7,8 @@ import { withOrg } from '@/db/client';
 import { isCtwa, type WaInboundMessage } from '@/integrations/ads';
 import type { WaEvent, WaInboundEvent } from '@/integrations/whatsapp/types';
 import { processEvent, recordEvent } from '@/modules/lead-sources/ingest';
-import { applyStatus, ingestInbound, publishInbound, publishStatus } from './service';
+import { applyInboundExtras, leadForNewSender } from '@/modules/whatsapp/inbound';
+import { applyReaction, applyStatus, ingestInbound, publishInbound, publishMessage, publishStatus } from './service';
 
 export { MessageNotReadyError } from './service';
 
@@ -43,15 +44,25 @@ export async function processWhatsAppEvent(e: WaEvent, orgIdHint?: string, opts:
     if (s) await publishStatus(orgId, s);
     return { kind: 'status', applied: !!s, conversationId: s?.conversationId };
   }
-  const leadId = e.referral ? await ctwaLead(orgId, e, opts.simulated ?? e.provider === 'mock') : null;
+  if (e.kind === 'reaction' && e.reaction) {
+    const { messageId: providerMessageId, emoji } = e.reaction;
+    const id = await withOrg({ orgId }, (tx) => applyReaction(tx, { provider: e.provider, providerMessageId, emoji }));
+    await publishMessage(orgId, id);
+    return { kind: 'message', applied: true };
+  }
+  // Both lead paths need a phone number, which WhatsApp hides for some people.
+  let leadId = e.referral && e.from ? await ctwaLead(orgId, e, opts.simulated ?? e.provider === 'mock') : null;
+  if (!leadId && e.from) leadId = await leadForNewSender(orgId, e);
   const r = await withOrg({ orgId }, (tx) =>
     ingestInbound(tx, {
       orgId,
       channel: 'whatsapp',
       address: e.from,
+      waUserId: e.userId,
       name: e.profileName,
       text: e.text ?? null,
-      media: e.media ? [{ url: e.media.url, mime: e.media.mime, caption: e.media.caption, filename: e.media.filename }] : [],
+      media: e.media ? [{ waMediaId: e.media.mediaId, url: e.media.url, mime: e.media.mime, caption: e.media.caption, filename: e.media.filename }] : [],
+      replyTo: e.replyTo,
       provider: e.provider,
       providerMessageId: e.externalId,
       at: new Date(e.at),
@@ -60,5 +71,6 @@ export async function processWhatsAppEvent(e: WaEvent, orgIdHint?: string, opts:
   );
   if (!r) return { kind: 'message', applied: false };
   await publishInbound(orgId, r);
+  await applyInboundExtras(orgId, e, r);
   return { kind: 'message', applied: true, conversationId: r.conversation.id };
 }

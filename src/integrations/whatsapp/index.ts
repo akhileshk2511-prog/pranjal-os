@@ -6,8 +6,8 @@ import type { WhatsAppAdapter, WhatsAppProviderKey } from './types';
 export type * from './types';
 export { WhatsAppNotConfiguredError } from './types';
 export { mockReplyText, mockWaOutcome, planMockSend, simulateInboundWhatsApp } from './mock';
-export { WA_PROVIDERS } from './providers/stub';
-export { cloudInboundFixture, parseCloudWebhook, signHub, verifyHubSignature } from './cloud';
+export { MetaCloudWhatsApp, WA_PROVIDERS } from './providers/stub';
+export { cloudInboundFixture, isWaUserId, parseCloudWebhook, parseTemplateUpdates, signHub, verifyHubSignature } from './cloud';
 export * from './window';
 
 const cache = new Map<WhatsAppProviderKey, WhatsAppAdapter>();

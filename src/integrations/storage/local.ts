@@ -11,6 +11,7 @@ const ROOT = join(process.cwd(), process.env.STORAGE_DIR ?? 'storage');
 const MIME_BY_EXT: Record<string, string> = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', avif: 'image/avif', gif: 'image/gif',
   pdf: 'application/pdf', mp4: 'video/mp4', svg: 'image/svg+xml', json: 'application/json',
+  '3gp': 'video/3gpp', ogg: 'audio/ogg', mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', amr: 'audio/amr', txt: 'text/plain; charset=utf-8',
 };
 
 export function safePath(bucket: string, key: string): string {

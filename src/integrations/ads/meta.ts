@@ -5,6 +5,7 @@
 // pages/forms come from the fixtures below.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { NormalizedLead } from '@/integrations/portals/types';
+import { graphBase } from '@/integrations/meta/graph';
 import { isLive } from './live';
 
 export interface MetaQuestion {
@@ -189,7 +190,7 @@ export const metaMock: MetaLeadsAdapter = {
   },
 };
 
-const GRAPH = 'https://graph.facebook.com/v21.0';
+const GRAPH = graphBase();
 
 export const metaLive: MetaLeadsAdapter = {
   mode: 'live',

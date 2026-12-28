@@ -104,7 +104,7 @@ describe('OpenAPI document', () => {
   it('is OpenAPI 3.1 with the v1 server and all paths', () => {
     expect(doc.openapi).toBe('3.1.0');
     expect(doc.servers[0]!.url).toBe('http://localhost:3020/api/v1');
-    expect(Object.keys(doc.paths).sort()).toEqual(['/forms/{formKey}', '/leads', '/leads/{code}', '/listings']);
+    expect(Object.keys(doc.paths).sort()).toEqual(['/forms/{formKey}', '/leads', '/leads/{code}', '/listings', '/whatsapp/messages', '/whatsapp/messages/{id}', '/whatsapp/templates']);
   });
 
   it('generates schemas from zod and every $ref resolves', () => {
