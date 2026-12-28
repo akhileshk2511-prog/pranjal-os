@@ -4,10 +4,10 @@ import 'server-only';
 import { and, asc, desc, eq, ilike, inArray, isNull, lt, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { Tx } from '@/db/client';
 import { cannedReplies, contacts, conversations, leads, messages, messageTemplates, organisations, users } from '@/db/schema';
-import { storage } from '@/integrations/storage';
 import type { Session } from '@/lib/auth/types';
 import { scopeFor, scopeWhere } from '@/lib/rbac';
 import { leadVisibleWhere } from '@/modules/leads/detail/access';
+import { botSettings, waAccount, waConfig } from '@/modules/whatsapp/connection';
 import { renderTemplate, type RenderContext, type TemplateVariable } from './render';
 import { toConversationItem, toMessageItem } from './service';
 import type { CannedReply, Channel, ConversationItem, InboxCounts, InboxFilter, MessageItem, TemplateOption, ThreadData } from './types';
@@ -98,10 +98,6 @@ export async function canSeeConversation(tx: Tx, session: Session, id: string): 
   return !!r;
 }
 
-function mediaUrl(key: string): string {
-  return storage().url('private-docs', key, { expiresInSeconds: 3600 });
-}
-
 export async function threadMessages(tx: Tx, conversationId: string, before?: string | null): Promise<{ messages: MessageItem[]; hasOlder: boolean }> {
   const rows = await tx
     .select({ m: messages, sender: users.fullName, template: messageTemplates.name })
@@ -112,7 +108,9 @@ export async function threadMessages(tx: Tx, conversationId: string, before?: st
     .orderBy(desc(messages.createdAt), desc(messages.id))
     .limit(THREAD_PAGE + 1);
   const page = rows.slice(0, THREAD_PAGE).reverse();
-  return { messages: page.map((r) => toMessageItem(r.m, r.sender, r.template, mediaUrl)), hasOlder: rows.length > THREAD_PAGE };
+  const quotedIds = page.map((r) => r.m.replyToId).filter((x): x is string => !!x);
+  const quoted = new Map(quotedIds.length ? (await tx.select().from(messages).where(inArray(messages.id, quotedIds))).map((m) => [m.id, m]) : []);
+  return { messages: page.map((r) => toMessageItem(r.m, r.sender, r.template, r.m.replyToId ? quoted.get(r.m.replyToId) : null)), hasOlder: rows.length > THREAD_PAGE };
 }
 
 export async function getThread(tx: Tx, session: Session, conversationId: string): Promise<ThreadData | null> {
@@ -126,7 +124,8 @@ export async function getThread(tx: Tx, session: Session, conversationId: string
     .limit(1);
   if (!r) return null;
   const t = await threadMessages(tx, conversationId);
-  return { conversation: toConversationItem(r.c, r.contactName, r.leadCode, r.assignedName), messages: t.messages, hasOlder: t.hasOlder, doNotContact: !!r.dnc };
+  const botEnabled = r.c.channel === 'whatsapp' && botSettings(waConfig(await waAccount(tx))).enabled;
+  return { conversation: toConversationItem(r.c, r.contactName, r.leadCode, r.assignedName), messages: t.messages, hasOlder: t.hasOlder, doNotContact: !!r.dnc, botEnabled };
 }
 
 export async function listCannedReplies(tx: Tx, channel?: Channel | null): Promise<CannedReply[]> {

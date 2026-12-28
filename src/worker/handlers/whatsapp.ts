@@ -18,3 +18,15 @@ export async function whatsappEvent(jobs: Job<QueuePayloads['whatsapp.event']>[]
     }
   }
 }
+
+/** whatsapp.media: fetch customers' files. It re-queues itself, so nothing throws here. */
+export async function whatsappMedia(jobs: Job<QueuePayloads['whatsapp.media']>[]): Promise<void> {
+  const { fetchInboundMedia } = await import('@/modules/whatsapp/media');
+  for (const job of jobs) await fetchInboundMedia(job.data).catch((err: unknown) => console.error('[whatsapp] file job failed', err));
+}
+
+/** whatsapp.bot: one answer attempt per message. A failure leaves the chat for the team, never a second try. */
+export async function whatsappBot(jobs: Job<QueuePayloads['whatsapp.bot']>[]): Promise<void> {
+  const { runBot } = await import('@/modules/whatsapp/bot');
+  for (const job of jobs) await runBot(job.data).catch((err: unknown) => console.error('[whatsapp] bot failed', err));
+}

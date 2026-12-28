@@ -10,6 +10,11 @@ export interface RenderContext {
   [field: string]: string | null | undefined;
 }
 
+/** Values in placeholder order, for providers that take numbered parameters ({{1}}, {{2}} ...). */
+export function templateParams(body: string, vars: TemplateVariable[], ctx: RenderContext): string[] {
+  return placeholders(body).map((k) => renderTemplate(`{{${k}}}`, vars, ctx));
+}
+
 /** Values in variable order, from the context or each variable's fallback. */
 export function templateValues(vars: TemplateVariable[], ctx: RenderContext): string[] {
   return vars.map((v) => {

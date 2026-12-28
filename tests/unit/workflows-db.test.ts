@@ -122,7 +122,8 @@ run('workflows and segments in the database', () => {
     // After the wait: the template goes out through the WhatsApp mock and the field is set.
     const done = await advanceRun(orgId, runId!, new Date(t0.getTime() + 2 * 3600_000 + 1000));
     expect(done.status).toBe('completed');
-    const steps = await owner`select node_id, status, output from workflow_run_steps where run_id = ${runId!} order by started_at, id`;
+    // Two steps can start in the same millisecond, so ties fall back to the expected order.
+    const steps = await owner`select node_id, status, output from workflow_run_steps where run_id = ${runId!} order by started_at, array_position(array['c1','a1','w1','a2','a3'], node_id)`;
     expect(steps.map((s) => s.node_id)).toEqual(['c1', 'a1', 'w1', 'a2', 'a3']);
     expect(steps.every((s) => s.status === 'completed')).toBe(true);
     const send = steps.find((s) => s.node_id === 'a2')!.output as { messageId?: string; skipped?: string };

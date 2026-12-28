@@ -131,6 +131,9 @@ export class MockWhatsApp implements WhatsAppAdapter {
   sendInteractive(req: SendInteractiveRequest) {
     return this.send(req);
   }
+  async sendReaction(): Promise<SendResult> {
+    return { providerMessageId: `wamid.mock.${randomUUID()}`, status: 'sent' };
+  }
   async markRead(): Promise<void> {
     /* nothing to tell a mock customer */
   }

@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { ownerDb, withOrg } from '@/db/client';
 import { defaultFrom, emailAdapter } from '@/integrations/email';
-import { activeWhatsApp } from '@/integrations/whatsapp';
+import { whatsappSender } from '@/modules/whatsapp/connection';
 import { loadPermissions } from '@/integrations/auth/local';
 import { writeAudit } from '@/lib/audit';
 import { enqueue } from '@/lib/jobs';
@@ -103,8 +103,14 @@ export async function runSchedule(orgId: string, scheduleId: string, now = new D
     if (row.channels.includes('whatsapp')) {
       if (!p.phone) out.skipped.push({ userId: p.id, reason: 'no phone' });
       else {
-        await activeWhatsApp().sendText({ orgId, messageId: randomUUID(), to: p.phone, body: renderReportWhatsApp(res, link) });
-        out.sent.push({ userId: p.id, channel: 'whatsapp' });
+        const to = p.phone;
+        try {
+          const wa = await withOrg({ orgId }, whatsappSender);
+          await wa.sendText({ orgId, messageId: randomUUID(), to, body: renderReportWhatsApp(res, link) });
+          out.sent.push({ userId: p.id, channel: 'whatsapp' });
+        } catch (e) {
+          out.skipped.push({ userId: p.id, reason: `WhatsApp failed: ${e instanceof Error ? e.message : 'unknown error'}` });
+        }
       }
     }
   }

@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { API_SCOPES, SCOPE_LABEL } from '@/modules/api-keys/service';
 import { createLeadBody, createLeadResponse, errorBody, formBody, leadView, listingsQuery, listingsResponse, listingView } from './schemas';
+import { sendWhatsAppBody, whatsappMessageView, whatsappTemplatesView } from './whatsapp-schemas';
 
 type Json = Record<string, unknown>;
 
@@ -37,7 +38,7 @@ export function buildOpenApi(serverUrl: string): Json {
     info: {
       title: 'Pranjal OS public API',
       version: '1.0.0',
-      description: 'Post leads, read lead status and published listings. Authenticate with an API key from Settings, API keys.',
+      description: 'Post leads, read lead status and published listings, send WhatsApp messages. Authenticate with an API key from Settings, API keys.',
     },
     servers: [{ url: `${serverUrl.replace(/\/$/, '')}/api/v1` }],
     security: [{ bearer: [] }],
@@ -82,6 +83,41 @@ export function buildOpenApi(serverUrl: string): Json {
           },
         },
       },
+      '/whatsapp/messages': {
+        post: {
+          operationId: 'sendWhatsApp',
+          summary: 'Send a WhatsApp message to a contact',
+          description: 'Scope: whatsapp:send. The number must belong to a contact. Text, buttons and lists need a message from the customer in the last 24 hours; otherwise send an approved template. Opt-outs are respected.',
+          requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/SendWhatsApp' } } } },
+          responses: {
+            '201': { description: 'Accepted by WhatsApp', content: { 'application/json': { schema: { $ref: '#/components/schemas/WhatsAppMessage' } } } },
+            '409': err('Not sent: closed window, opt-out, or WhatsApp refused it'),
+            '422': err('Validation failed'),
+            ...common,
+          },
+        },
+      },
+      '/whatsapp/messages/{id}': {
+        get: {
+          operationId: 'getWhatsAppMessage',
+          summary: 'Delivery status of a WhatsApp message',
+          description: 'Scope: whatsapp:read.',
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+          responses: {
+            '200': { description: 'Message', content: { 'application/json': { schema: { $ref: '#/components/schemas/WhatsAppMessage' } } } },
+            '404': err('No such message'),
+            ...common,
+          },
+        },
+      },
+      '/whatsapp/templates': {
+        get: {
+          operationId: 'listWhatsAppTemplates',
+          summary: 'Approved WhatsApp templates',
+          description: 'Scope: whatsapp:read.',
+          responses: { '200': { description: 'Templates', content: { 'application/json': { schema: { $ref: '#/components/schemas/WhatsAppTemplates' } } } }, ...common },
+        },
+      },
       '/forms/{formKey}': {
         post: {
           operationId: 'submitForm',
@@ -109,8 +145,8 @@ export function buildOpenApi(serverUrl: string): Json {
         },
       },
       schemas: {
-        ...components({ CreateLead: createLeadBody, FormSubmission: formBody }, 'input'),
-        ...components({ CreateLeadResult: createLeadResponse, Lead: leadView, Listing: listingView, ListingPage: listingsResponse, Error: errorBody }, 'output'),
+        ...components({ CreateLead: createLeadBody, FormSubmission: formBody, SendWhatsApp: sendWhatsAppBody }, 'input'),
+        ...components({ CreateLeadResult: createLeadResponse, Lead: leadView, Listing: listingView, ListingPage: listingsResponse, WhatsAppMessage: whatsappMessageView, WhatsAppTemplates: whatsappTemplatesView, Error: errorBody }, 'output'),
       },
     },
   };

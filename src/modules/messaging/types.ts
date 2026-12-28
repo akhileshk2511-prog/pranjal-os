@@ -41,13 +41,21 @@ export interface ConversationItem {
   lastInboundAt: string | null;
   preview: string | null;
   unreadCount: number;
+  /** The WhatsApp bot handed this chat to a person. */
+  botPaused: boolean;
 }
+
+/** WhatsApp's limits for reply buttons and menu choices. */
+export const MAX_BUTTONS = 3;
+export const MAX_ROWS = 10;
 
 export interface MessageMedia {
   url?: string;
   mime?: string;
   caption?: string;
   filename?: string;
+  /** A customer's file on its way from WhatsApp, or one that could not be fetched. */
+  state?: 'loading' | 'failed';
 }
 
 export interface MessageItem {
@@ -63,6 +71,9 @@ export interface MessageItem {
   senderName: string | null;
   templateName: string | null;
   error: string | null;
+  replyTo: { id: string; text: string; from: 'customer' | 'us' } | null;
+  reactions: { customer?: string; us?: string };
+  interactive: { button?: string; options: { id: string; title: string; description?: string }[] } | null;
   createdAt: string;
   deliveredAt: string | null;
   readAt: string | null;
@@ -96,7 +107,13 @@ export interface ThreadData {
   messages: MessageItem[];
   hasOlder: boolean;
   doNotContact: boolean;
+  /** The WhatsApp bot is switched on for the organisation. */
+  botEnabled: boolean;
 }
+
+/** An AI reply with no sender was sent by the WhatsApp bot, not by a person. */
+export const isBotMessage = (m: Pick<MessageItem, 'direction' | 'isAiDraft' | 'isInternalNote' | 'senderUserId'>): boolean =>
+  m.direction === 'outbound' && m.isAiDraft && !m.isInternalNote && !m.senderUserId;
 
 /** Realtime: topic `org:{orgId}:inbox`. */
 export const INBOX_MESSAGE_EVENT = 'inbox.message';

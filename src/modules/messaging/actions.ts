@@ -4,7 +4,7 @@
 import { eq } from 'drizzle-orm';
 import { after } from 'next/server';
 import { z } from 'zod';
-import { cannedReplies, contacts, conversations } from '@/db/schema';
+import { cannedReplies, contacts, conversations, messages } from '@/db/schema';
 import { simulateInboundWhatsApp } from '@/integrations/whatsapp';
 import { storage } from '@/integrations/storage';
 import { action, ActionError, type ActionResult } from '@/lib/action';
@@ -12,7 +12,9 @@ import { requireSession } from '@/lib/auth';
 import { can, scopeFor } from '@/lib/rbac';
 import { resolveLead } from '@/modules/leads/detail/access';
 import { receiveInstagramDm } from './instagram';
-import { renderTemplate, templateValues, type TemplateVariable } from './render';
+import { lastRealInbound, showBlueTicks } from '@/modules/whatsapp/receipts';
+import { checkInteractive, interactiveContent, interactiveShape } from './interactive';
+import { renderTemplate, templateParams, type TemplateVariable } from './render';
 import {
   approvedTemplate,
   conversationForLead,
@@ -21,7 +23,9 @@ import {
   MessagingError,
   publishConversation,
   publishInbound,
+  publishMessage,
   publishOutbound,
+  reactToMessage,
   sendOutbound,
   type OutboundInput,
 } from './service';
@@ -111,8 +115,10 @@ export const openLeadConversation = action(
 );
 
 // ---------- writes ----------
+const replyToId = z.uuid().optional();
 const sendZ = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('text'), conversationId: z.uuid(), body: z.string().trim().min(1).max(4096), aiDraft: z.boolean().optional() }),
+  z.object({ kind: z.literal('text'), conversationId: z.uuid(), body: z.string().trim().min(1).max(4096), aiDraft: z.boolean().optional(), replyToId }),
+  z.object({ kind: z.literal('interactive'), conversationId: z.uuid(), replyToId, ...interactiveShape }).superRefine(checkInteractive),
   z.object({ kind: z.literal('note'), conversationId: z.uuid(), body: z.string().trim().min(1).max(4096) }),
   z.object({ kind: z.literal('template'), conversationId: z.uuid(), templateId: z.uuid() }),
   z.object({
@@ -122,6 +128,7 @@ const sendZ = z.discriminatedUnion('kind', [
     mime: z.string().max(120),
     filename: z.string().max(200),
     caption: z.string().max(1024).optional(),
+    replyToId,
   }),
 ]);
 
@@ -136,12 +143,13 @@ export const sendMessage = action(
         if (!t) throw new ActionError('That template is not approved');
         const ctx = await renderContext(tx, session, input.conversationId);
         const vars = t.variables as TemplateVariable[];
-        payload = { kind: 'template', templateId: t.id, templateName: t.name, language: t.language, variables: templateValues(vars, ctx), renderedBody: renderTemplate(t.body, vars, ctx) };
+        payload = { kind: 'template', templateId: t.id, templateName: t.name, language: t.language, variables: templateParams(t.body, vars, ctx), renderedBody: renderTemplate(t.body, vars, ctx) };
       } else if (input.kind === 'media') {
         if (!input.key.startsWith(`inbox/${session.orgId}/`)) throw new ActionError('Attachment not found');
         const url = storage().url('private-docs', input.key, { expiresInSeconds: 3600 });
-        payload = { kind: 'media', media: { key: input.key, url, mime: input.mime, filename: input.filename }, caption: input.caption };
-      } else payload = input;
+        payload = { kind: 'media', media: { key: input.key, url, mime: input.mime, filename: input.filename }, caption: input.caption, replyToId: input.replyToId };
+      } else if (input.kind === 'interactive') payload = { kind: 'interactive', body: input.body, replyToId: input.replyToId, ...interactiveContent(input) };
+      else payload = input;
       const r = await sendOutbound(tx, { orgId: session.orgId, userId: session.userId, fullName: session.fullName }, input.conversationId, payload);
       setAudit({ entityId: r.message.id, summary: `${input.kind === 'note' ? 'Internal note' : 'Message'} in conversation ${input.conversationId}` });
       after(() => publishOutbound(session.orgId, r));
@@ -197,8 +205,38 @@ export const markConversationRead = action(
     if (!prev?.n) return { id: input.id, changed: false };
     await tx.update(conversations).set({ unreadCount: 0 }).where(eq(conversations.id, input.id));
     const c = (await conversationItem(tx, input.id))!;
-    after(() => publishConversation(session.orgId, c));
+    const seen = c.channel === 'whatsapp' ? await lastRealInbound(tx, input.id) : null;
+    after(async () => {
+      await publishConversation(session.orgId, c);
+      if (seen) await showBlueTicks(session.orgId, seen);
+    });
     return { id: input.id, changed: true };
+  },
+);
+
+/** React to a customer's WhatsApp message. The same emoji again takes it back. */
+export const reactMessage = action(
+  { module: 'inbox', perm: 'create', input: z.object({ messageId: z.uuid(), emoji: z.string().min(1).max(16).nullable() }) },
+  async ({ tx, session, input }) =>
+    asAction(async () => {
+      const [m] = await tx.select({ conversationId: messages.conversationId }).from(messages).where(eq(messages.id, input.messageId)).limit(1);
+      if (!m) throw new ActionError('Message not found');
+      await guardConversation(tx, session, m.conversationId);
+      await reactToMessage(tx, session.orgId, input.messageId, input.emoji);
+      after(() => publishMessage(session.orgId, input.messageId));
+      return { id: input.messageId };
+    }),
+);
+
+/** Let the WhatsApp bot answer this chat again, or keep it out. */
+export const setBotPaused = action(
+  { module: 'inbox', perm: 'edit', input: z.object({ id: z.uuid(), paused: z.boolean() }) },
+  async ({ tx, session, input }) => {
+    await guardConversation(tx, session, input.id);
+    await tx.update(conversations).set({ botPausedAt: input.paused ? new Date() : null }).where(eq(conversations.id, input.id));
+    const c = (await conversationItem(tx, input.id))!;
+    after(() => publishConversation(session.orgId, c));
+    return c;
   },
 );
 

@@ -1,6 +1,7 @@
 // Closed-loop ads: send CRM milestones back to Meta (Conversions API) and Google (offline conversions).
 // Used by M11 workflows. PII is normalised and SHA-256 hashed before it leaves the server, and only
 // for contacts with the ads_matching consent purpose (the caller checks consent).
+import { graphBase } from '@/integrations/meta/graph';
 import { createHash } from 'node:crypto';
 import { isLive } from './live';
 
@@ -52,7 +53,7 @@ export async function sendMetaConversion(c: ConversionInput): Promise<Conversion
     console.info('[ads:mock] Meta CAPI', c.eventName, c.eventId);
     return { ok: true, mode: 'mock', payload };
   }
-  const res = await fetch(`https://graph.facebook.com/v21.0/${process.env.META_PIXEL_ID}/events?access_token=${encodeURIComponent(process.env.META_CAPI_TOKEN!)}`, {
+  const res = await fetch(`${graphBase()}/${process.env.META_PIXEL_ID}/events?access_token=${encodeURIComponent(process.env.META_CAPI_TOKEN!)}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(payload),

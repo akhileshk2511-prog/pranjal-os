@@ -3,7 +3,7 @@
 import 'server-only';
 import { eq, sql } from 'drizzle-orm';
 import type { Tx } from '@/db/client';
-import { contacts, conversations, messages } from '@/db/schema';
+import { contacts, conversations, messages, messageTemplates } from '@/db/schema';
 import { emailAdapter } from '@/integrations/email';
 import { smsAdapter, type SmsKind } from '@/integrations/sms';
 import { htmlToText } from '@/modules/templates/render';
@@ -38,6 +38,11 @@ export interface OutboundResult {
   status: 'queued' | 'sent' | 'failed';
   provider: string;
   error?: string;
+}
+
+async function templateLanguage(tx: Tx, id: string): Promise<string> {
+  const [t] = await tx.select({ language: messageTemplates.language }).from(messageTemplates).where(eq(messageTemplates.id, id)).limit(1);
+  return t?.language ?? 'en';
 }
 
 export async function sendOutbound(tx: Tx, i: OutboundInput): Promise<OutboundResult> {
@@ -108,7 +113,10 @@ export async function sendOutbound(tx: Tx, i: OutboundInput): Promise<OutboundRe
         ref: messageId,
       });
     } else {
-      const r = await sendWhatsApp({ orgId: i.orgId, messageId, to: i.address, body: i.body, templateName: i.templateName, variables: i.templateParams });
+      const r = await sendWhatsApp(tx, {
+        orgId: i.orgId, messageId, to: i.address, body: i.body, templateName: i.templateName, variables: i.templateParams,
+        ...(i.templateName && i.templateId ? { language: await templateLanguage(tx, i.templateId) } : {}),
+      });
       provider = r.provider;
       res = r;
     }

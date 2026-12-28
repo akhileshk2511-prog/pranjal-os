@@ -3,13 +3,14 @@
 // Enter sends, Shift+Enter adds a line, "/" opens canned replies, the lock button switches to an internal note.
 // WhatsApp outside the 24 hour window: free text is disabled and the template picker takes over.
 import * as React from 'react';
-import { FileText, Lock, Paperclip, Send, Sparkles } from 'lucide-react';
+import { FileText, List, Lock, Paperclip, Send, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { isWindowOpen, windowLabel } from '@/integrations/whatsapp/window';
 import { aiDraft, sendMessage, uploadAttachment } from '../actions';
+import { ChoicesForm } from './choices-form';
 import type { CannedReply, ConversationItem, MessageItem, TemplateOption } from '../types';
 
 export const composerInputId = (conversationId: string) => `inbox-composer-${conversationId}`;
@@ -20,6 +21,8 @@ export function Composer({
   canned,
   blockedReason,
   onSent,
+  replyTo = null,
+  onClearReply,
   compact = false,
 }: {
   conversation: ConversationItem;
@@ -27,6 +30,9 @@ export function Composer({
   canned: CannedReply[];
   blockedReason?: string | null;
   onSent: (m: MessageItem) => void;
+  /** The message being quoted (WhatsApp). */
+  replyTo?: MessageItem | null;
+  onClearReply?: () => void;
   compact?: boolean;
 }) {
   const [text, setText] = React.useState('');
@@ -35,6 +41,7 @@ export function Composer({
   const [isAi, setIsAi] = React.useState(false);
   const [slash, setSlash] = React.useState<{ q: string; i: number } | null>(null);
   const [tplOpen, setTplOpen] = React.useState(false);
+  const [choicesOpen, setChoicesOpen] = React.useState(false);
   const fileRef = React.useRef<HTMLInputElement>(null);
   const areaRef = React.useRef<HTMLTextAreaElement>(null);
   const [now, setNow] = React.useState(() => Date.now());
@@ -63,6 +70,7 @@ export function Composer({
       return false;
     }
     onSent(r.data);
+    onClearReply?.();
     return true;
   }
 
@@ -70,7 +78,7 @@ export function Composer({
     const body = text.trim();
     if (!body || busy) return;
     if (freeTextBlocked) return void toast.error(blockedReason ?? 'The 24 hour window is closed. Pick a template.');
-    const ok = await submit(note ? { kind: 'note', conversationId: conversation.id, body } : { kind: 'text', conversationId: conversation.id, body, aiDraft: isAi });
+    const ok = await submit(note ? { kind: 'note', conversationId: conversation.id, body } : { kind: 'text', conversationId: conversation.id, body, aiDraft: isAi, replyToId: replyTo?.id });
     if (ok) {
       setText('');
       setIsAi(false);
@@ -130,7 +138,7 @@ export function Composer({
     const up = await uploadAttachment(fd);
     setBusy(false);
     if (!up.ok) return void toast.error(up.error);
-    await submit({ kind: 'media', conversationId: conversation.id, key: up.data.key, mime: up.data.mime, filename: up.data.filename, caption: text.trim() || undefined });
+    await submit({ kind: 'media', conversationId: conversation.id, key: up.data.key, mime: up.data.mime, filename: up.data.filename, caption: text.trim() || undefined, replyToId: replyTo?.id });
     setText('');
   }
 
@@ -153,6 +161,17 @@ export function Composer({
         </p>
       ) : null}
       {blockedReason ? <p className="mb-1.5 text-caption text-danger-text">{blockedReason}</p> : null}
+      {replyTo && !note ? (
+        <div className="mb-1.5 flex items-start gap-2 border-l-2 border-brand-500 bg-neutral-50 px-2 py-1 text-caption dark:bg-surface-raised" data-testid="replying-to">
+          <p className="min-w-0 flex-1 truncate">
+            <span className="font-medium">Replying to: </span>
+            {replyTo.body || replyTo.media[0]?.filename || 'attachment'}
+          </p>
+          <button type="button" onClick={onClearReply} aria-label="Stop replying to this message">
+            <X className="size-3.5" aria-hidden />
+          </button>
+        </div>
+      ) : null}
       <div className="relative">
         {slash && matches.length ? (
           <ul role="listbox" aria-label="Canned replies" className="absolute bottom-full left-0 z-20 mb-1 max-h-64 w-full overflow-auto rounded-md border border-border bg-surface p-1 shadow-md">
@@ -216,6 +235,28 @@ export function Composer({
                 onPick={async (t) => {
                   const ok = await submit({ kind: 'template', conversationId: conversation.id, templateId: t.id });
                   if (ok) setTplOpen(false);
+                }}
+              />
+            </PopoverContent>
+          </Popover>
+        ) : null}
+        {wa && !note ? (
+          <Popover open={choicesOpen} onOpenChange={setChoicesOpen}>
+            <PopoverTrigger asChild>
+              <Button type="button" size="sm" variant="ghost" disabled={busy || freeTextBlocked} title="Ask with buttons or a menu" data-testid="choices-button">
+                <List /> <span className="max-sm:sr-only">Buttons</span>
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="max-h-[70dvh] w-80 overflow-auto">
+              <ChoicesForm
+                initialBody={text}
+                busy={busy}
+                onSend={async (v) => {
+                  const ok = await submit({ kind: 'interactive', conversationId: conversation.id, replyToId: replyTo?.id, ...v });
+                  if (ok) {
+                    setChoicesOpen(false);
+                    setText('');
+                  }
                 }}
               />
             </PopoverContent>

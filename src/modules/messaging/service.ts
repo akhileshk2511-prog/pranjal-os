@@ -3,13 +3,16 @@
 // next/server `after`: callers publish realtime events once their transaction has committed.
 import 'server-only';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
-import type { Tx } from '@/db/client';
+import { withOrg, type Tx } from '@/db/client';
 import { broadcastRecipients, contacts, conversations, leads, messages, messageTemplates, users } from '@/db/schema';
-import { activeWhatsApp, isWindowOpen, needsWindow } from '@/integrations/whatsapp';
+import { storage } from '@/integrations/storage';
+import { isWaUserId, isWindowOpen, needsWindow } from '@/integrations/whatsapp';
 import { publish, toastUser, type Topic } from '@/lib/realtime/server';
 import { maskEmail, maskPhone } from '@/lib/rbac';
 import { markFirstContact } from '@/modules/calls/processor';
 import { publishActivity, recordActivity } from '@/modules/timeline/write';
+import { whatsappSender } from '@/modules/whatsapp/connection';
+import { fileForWhatsApp } from '@/modules/whatsapp/media';
 import type { ActivityType, TimelineItem } from '@/modules/timeline/types';
 import {
   CHANNEL_LABEL,
@@ -53,6 +56,7 @@ const isPhoneChannel = (c: Channel): boolean => c === 'whatsapp' || c === 'sms';
 
 export function normaliseAddress(channel: Channel, address: string): string {
   const a = address.trim();
+  if (channel === 'whatsapp' && isWaUserId(a)) return a;
   if (isPhoneChannel(channel)) {
     const d = a.replace(/\D/g, '');
     return d.length === 10 ? `+91${d}` : `+${d}`;
@@ -64,6 +68,7 @@ export function normaliseAddress(channel: Channel, address: string): string {
 
 export function maskAddress(channel: Channel, address: string | null): string | null {
   if (!address) return null;
+  if (channel === 'whatsapp' && isWaUserId(address)) return 'Number hidden';
   if (isPhoneChannel(channel)) return maskPhone(address);
   if (channel === 'email') return maskEmail(address);
   if (channel === 'instagram_dm') return `@${address}`;
@@ -100,7 +105,7 @@ export function toConversationItem(c: ConvRow, contactName: string | null, leadC
     channel: c.channel,
     status: c.status,
     contactId: c.contactId,
-    contactName: contactName ?? (c.channel === 'instagram_dm' && c.channelAddress ? `@${c.channelAddress}` : 'Unknown sender'),
+    contactName: contactName ?? c.displayName ?? (c.channel === 'instagram_dm' && c.channelAddress ? `@${c.channelAddress}` : 'Unknown sender'),
     addressMasked: maskAddress(c.channel, c.channelAddress),
     leadId: c.leadId,
     leadCode,
@@ -110,16 +115,38 @@ export function toConversationItem(c: ConvRow, contactName: string | null, leadC
     lastInboundAt: c.lastInboundAt?.toISOString() ?? null,
     preview: c.lastMessagePreview,
     unreadCount: c.unreadCount,
+    botPaused: !!c.botPausedAt,
   };
 }
 
-export function toMessageItem(m: MsgRow, senderName: string | null, templateName: string | null, mediaUrl: (key: string) => string = (k) => k): MessageItem {
+/** What messages.media holds: our own storage key once the file is here, WhatsApp's media id until then. */
+export interface StoredMedia {
+  mediaId?: string;
+  waMediaId?: string;
+  failed?: boolean;
+  url?: string;
+  mime?: string;
+  caption?: string;
+  filename?: string;
+}
+
+function toMedia(x: StoredMedia): MessageMedia {
+  return {
+    url: x.url ?? (x.mediaId ? storage().url('private-docs', x.mediaId, { expiresInSeconds: 3600 }) : undefined),
+    mime: x.mime,
+    caption: x.caption,
+    filename: x.filename,
+    ...(x.waMediaId && !x.mediaId ? { state: x.failed ? ('failed' as const) : ('loading' as const) } : {}),
+  };
+}
+
+export function toMessageItem(m: MsgRow, senderName: string | null, templateName: string | null, quoted?: Pick<MsgRow, 'id' | 'direction' | 'body' | 'media'> | null): MessageItem {
   return {
     id: m.id,
     conversationId: m.conversationId,
     direction: m.direction,
     body: m.body,
-    media: m.media.map((x) => ({ url: x.url ?? (x.mediaId ? mediaUrl(x.mediaId) : undefined), mime: x.mime, caption: x.caption, filename: (x as { filename?: string }).filename })),
+    media: m.media.map(toMedia),
     isInternalNote: m.isInternalNote,
     isAiDraft: m.isAiDraft,
     status: m.status,
@@ -127,14 +154,29 @@ export function toMessageItem(m: MsgRow, senderName: string | null, templateName
     senderName,
     templateName,
     error: m.error,
+    replyTo: quoted ? { id: quoted.id, text: previewOf(quoted.body, quoted.media.map(toMedia)) || 'Message', from: quoted.direction === 'inbound' ? 'customer' : 'us' } : null,
+    reactions: m.reactions,
+    interactive: m.interactive,
     createdAt: m.createdAt.toISOString(),
     deliveredAt: m.deliveredAt?.toISOString() ?? null,
     readAt: m.readAt?.toISOString() ?? null,
   };
 }
 
+/** The quoted message, when it is in the same conversation. */
+async function quotedRow(tx: Tx, conversationId: string, by: { id: string } | { providerMessageId: string } | null): Promise<MsgRow | null> {
+  if (!by) return null;
+  const [q] = await tx
+    .select()
+    .from(messages)
+    .where(and(eq(messages.conversationId, conversationId), 'id' in by ? eq(messages.id, by.id) : eq(messages.providerMessageId, by.providerMessageId)))
+    .limit(1);
+  return q ?? null;
+}
+
 async function findContact(tx: Tx, channel: Channel, address: string): Promise<{ id: string; fullName: string; ownerUserId: string | null } | null> {
   const cols = { id: contacts.id, fullName: contacts.fullName, ownerUserId: contacts.ownerUserId };
+  if (channel === 'whatsapp' && isWaUserId(address)) return null;
   if (isPhoneChannel(channel)) {
     const n = last10(address);
     if (n.length < 10) return null;
@@ -230,15 +272,36 @@ function channelTitle(channel: Channel, dir: 'inbound' | 'outbound', who: string
 }
 
 // ---------- inbound ----------
+/**
+ * The address to file a WhatsApp message under. People with a username can hide their number, so the same person may
+ * write with a phone number one day and only a user id the next. The user id is remembered on the conversation
+ * (external_thread_id), and a chat that began without a number takes the number once WhatsApp shows it.
+ */
+async function whatsappAddress(tx: Tx, phone: string, userId: string): Promise<string> {
+  const byUser = and(eq(conversations.channel, 'whatsapp'), eq(conversations.externalThreadId, userId));
+  if (!phone) {
+    const [c] = await tx.select({ address: conversations.channelAddress }).from(conversations).where(byUser).orderBy(desc(conversations.updatedAt)).limit(1);
+    return c?.address ?? userId;
+  }
+  const address = normaliseAddress('whatsapp', phone);
+  const [known] = await tx.select({ id: conversations.id }).from(conversations).where(and(eq(conversations.channel, 'whatsapp'), eq(conversations.channelAddress, address))).limit(1);
+  if (!known) await tx.update(conversations).set({ channelAddress: address }).where(and(byUser, eq(conversations.channelAddress, userId)));
+  return address;
+}
+
 export interface InboundInput {
   orgId: string;
   channel: Channel;
   address: string;
+  /** WhatsApp's id for this person, when it sends one. The address may then be empty. */
+  waUserId?: string;
   name?: string | null;
   text?: string | null;
-  media?: MessageMedia[];
+  media?: StoredMedia[];
   provider: string;
   providerMessageId: string;
+  /** Provider id of the message the customer quoted. */
+  replyTo?: string;
   at?: Date;
   /** Lead created for this message (CTWA), linked to the conversation. */
   leadId?: string | null;
@@ -260,7 +323,7 @@ export async function ingestInbound(tx: Tx, i: InboundInput): Promise<InboundRes
     .limit(1);
   if (dup) return null;
   const at = i.at ?? new Date();
-  const address = normaliseAddress(i.channel, i.address);
+  const address = i.waUserId ? await whatsappAddress(tx, i.address, i.waUserId) : normaliseAddress(i.channel, i.address);
   let lead: { id: string; ownerUserId: string | null } | null = null;
   let contact = await findContact(tx, i.channel, address);
   if (i.leadId) {
@@ -284,6 +347,7 @@ export async function ingestInbound(tx: Tx, i: InboundInput): Promise<InboundRes
     provider: i.provider,
   });
   const media = i.media ?? [];
+  const quoted = await quotedRow(tx, conv.id, i.replyTo ? { providerMessageId: i.replyTo } : null);
   const [m] = await tx
     .insert(messages)
     .values({
@@ -295,6 +359,7 @@ export async function ingestInbound(tx: Tx, i: InboundInput): Promise<InboundRes
       leadId: conv.leadId,
       body: i.text ?? null,
       media,
+      replyToId: quoted?.id ?? null,
       status: 'received',
       provider: i.provider,
       providerMessageId: i.providerMessageId,
@@ -309,6 +374,8 @@ export async function ingestInbound(tx: Tx, i: InboundInput): Promise<InboundRes
       lastInboundAt: sql`greatest(coalesce(${conversations.lastInboundAt}, ${at.toISOString()}::timestamptz), ${at.toISOString()}::timestamptz)`,
       lastMessagePreview: previewOf(i.text, media),
       unreadCount: sql`${conversations.unreadCount} + 1`,
+      ...(i.name ? { displayName: i.name.slice(0, 120) } : {}),
+      ...(i.waUserId ? { externalThreadId: i.waUserId } : {}),
       status: 'open',
       snoozedUntil: null,
       updatedAt: new Date(),
@@ -335,8 +402,7 @@ export async function ingestInbound(tx: Tx, i: InboundInput): Promise<InboundRes
     });
   }
   const item = (await conversationItem(tx, conv.id))!;
-  if (!contact && i.name && item.contactName === 'Unknown sender') item.contactName = i.name;
-  return { conversation: item, message: toMessageItem(m!, null, null), activity, notifyUserId: conv.assignedUserId };
+  return { conversation: item, message: toMessageItem(m!, null, null, quoted), activity, notifyUserId: conv.assignedUserId };
 }
 
 /** Publish an inbound message after commit: inbox, lead timeline and a toast for the assignee. */
@@ -353,17 +419,24 @@ export async function publishInbound(orgId: string, r: InboundResult): Promise<v
 }
 
 // ---------- outbound ----------
-export type OutboundInput =
+export type OutboundInput = OutboundContent & {
+  /** Our id of the message to quote (WhatsApp). */
+  replyToId?: string;
+};
+type OutboundContent =
   | { kind: 'text'; body: string; aiDraft?: boolean }
   | { kind: 'note'; body: string }
   | { kind: 'media'; media: MessageMedia & { key?: string }; caption?: string }
-  | { kind: 'interactive'; body: string; buttons: { id: string; title: string }[] }
+  | { kind: 'interactive'; body: string; buttons?: { id: string; title: string }[]; list?: { button: string; rows: { id: string; title: string; description?: string }[] } }
+  /** `variables` are in the order the placeholders appear in the body, which is how Meta numbers them. */
   | { kind: 'template'; templateId: string; templateName: string; language: string; variables: string[]; renderedBody: string };
 
 export interface Sender {
   orgId: string;
   userId: string | null;
   fullName: string | null;
+  /** The WhatsApp bot is answering: it does not count as our first contact, and the chat stays unread for the team. */
+  bot?: boolean;
 }
 
 export interface OutboundResult {
@@ -383,6 +456,9 @@ export async function sendOutbound(tx: Tx, sender: Sender, conversationId: strin
   if (conv.channel === 'whatsapp' && needsWindow(input.kind) && !isWindowOpen(conv.lastInboundAt)) {
     throw new MessagingError('The 24 hour window is closed. Send an approved template instead.');
   }
+  if (input.kind === 'interactive' && conv.channel !== 'whatsapp') throw new MessagingError('Buttons and menus are for WhatsApp');
+  const quoted = await quotedRow(tx, conv.id, input.replyToId ? { id: input.replyToId } : null);
+  if (input.replyToId && (!quoted || quoted.isInternalNote)) throw new MessagingError('The message you are replying to is not in this chat');
   if (input.kind === 'template' && conv.channel !== 'whatsapp' && conv.channel !== 'sms') {
     throw new MessagingError('Templates are for WhatsApp and SMS');
   }
@@ -408,6 +484,8 @@ export async function sendOutbound(tx: Tx, sender: Sender, conversationId: strin
       templateId: input.kind === 'template' ? input.templateId : null,
       body,
       media: storedMedia,
+      replyToId: quoted?.id ?? null,
+      interactive: input.kind === 'interactive' ? (input.list ? { button: input.list.button, options: input.list.rows } : { options: input.buttons ?? [] }) : null,
       isInternalNote: isNote,
       isAiDraft: input.kind === 'text' && !!input.aiDraft,
       status: isNote ? 'sent' : 'queued',
@@ -421,17 +499,18 @@ export async function sendOutbound(tx: Tx, sender: Sender, conversationId: strin
     let providerMessageId: string;
     let provider = 'mock';
     if (conv.channel === 'whatsapp') {
-      const wa = activeWhatsApp();
-      provider = wa.key;
-      const base = { orgId: sender.orgId, messageId: msg.id, to: conv.channelAddress ?? '' };
+      const base = { orgId: sender.orgId, messageId: msg.id, to: conv.channelAddress ?? '', ...(quoted?.providerMessageId ? { replyTo: quoted.providerMessageId } : {}) };
       try {
+        const wa = await whatsappSender(tx);
+        provider = wa.key;
+        const file = input.kind === 'media' && input.media.key && wa.live ? await fileForWhatsApp(input.media.key, input.media.mime, input.media.filename) : null;
         const r =
           input.kind === 'template'
             ? await wa.sendTemplate({ ...base, templateName: input.templateName, language: input.language, variables: input.variables, renderedBody: input.renderedBody })
             : input.kind === 'media'
-              ? await wa.sendMedia({ ...base, kind: mediaKind(input.media.mime), url: input.media.url ?? '', caption: input.caption, filename: input.media.filename })
+              ? await wa.sendMedia({ ...base, kind: file?.kind ?? mediaKind(input.media.mime), url: input.media.url ?? '', ...(file ? { file } : {}), caption: input.caption, filename: file?.filename ?? input.media.filename })
               : input.kind === 'interactive'
-                ? await wa.sendInteractive({ ...base, body: input.body, buttons: input.buttons })
+                ? await wa.sendInteractive({ ...base, body: input.body, ...(input.list ? { list: input.list } : { buttons: input.buttons ?? [] }) })
                 : await wa.sendText({ ...base, body: body ?? '' });
         providerMessageId = r.providerMessageId;
       } catch (e) {
@@ -447,14 +526,14 @@ export async function sendOutbound(tx: Tx, sender: Sender, conversationId: strin
       .where(eq(messages.id, msg.id))
       .returning();
     msg = u!;
-    if (conv.leadId) await markFirstContact(tx, conv.leadId, now);
+    if (conv.leadId && !sender.bot) await markFirstContact(tx, conv.leadId, now);
   }
   const [c2] = await tx
     .update(conversations)
     .set({
       lastMessageAt: now,
       lastMessagePreview: previewOf(body, media, isNote),
-      ...(isNote ? {} : { unreadCount: 0 }),
+      ...(isNote || sender.bot ? {} : { unreadCount: 0 }),
       assignedUserId: sql`coalesce(${conversations.assignedUserId}, ${sender.userId}::uuid)`,
       status: conv.status === 'closed' && !isNote ? 'open' : conv.status,
       updatedAt: now,
@@ -482,7 +561,7 @@ export async function sendOutbound(tx: Tx, sender: Sender, conversationId: strin
   const conversation = (await conversationItem(tx, conv.id))!;
   return {
     conversation,
-    message: toMessageItem(msg, sender.fullName, input.kind === 'template' ? input.templateName : null),
+    message: toMessageItem(msg, sender.fullName, input.kind === 'template' ? input.templateName : null, quoted),
     activity,
   };
 }
@@ -497,8 +576,60 @@ export async function publishOutbound(orgId: string, r: OutboundResult): Promise
   if (r.activity) await publishActivity(orgId, r.activity);
 }
 
+/** Send a changed message to open inboxes again, for example once its file has arrived. */
+export async function publishMessage(orgId: string, messageId: string): Promise<void> {
+  const d = await withOrg({ orgId }, async (tx) => {
+    const [r] = await tx
+      .select({ m: messages, sender: users.fullName, template: messageTemplates.name })
+      .from(messages)
+      .leftJoin(users, eq(users.id, messages.senderUserId))
+      .leftJoin(messageTemplates, eq(messageTemplates.id, messages.templateId))
+      .where(eq(messages.id, messageId))
+      .limit(1);
+    const conversation = r ? await conversationItem(tx, r.m.conversationId) : null;
+    if (!r || !conversation) return null;
+    const quoted = await quotedRow(tx, r.m.conversationId, r.m.replyToId ? { id: r.m.replyToId } : null);
+    return { conversation, message: toMessageItem(r.m, r.sender, r.template, quoted) };
+  });
+  if (d) await publish(inboxTopic(orgId), INBOX_MESSAGE_EVENT, d);
+}
+
 export async function publishConversation(orgId: string, c: ConversationItem): Promise<void> {
   await publish(inboxTopic(orgId), INBOX_CONVERSATION_EVENT, c);
+}
+
+// ---------- reactions ----------
+/** Our emoji on a customer's message. Null takes it back. Counts as a reply for WhatsApp, so it needs an open window. */
+export async function reactToMessage(tx: Tx, orgId: string, messageId: string, emoji: string | null): Promise<{ conversationId: string }> {
+  const [r] = await tx
+    .select({ m: messages, address: conversations.channelAddress, lastInboundAt: conversations.lastInboundAt })
+    .from(messages)
+    .innerJoin(conversations, eq(conversations.id, messages.conversationId))
+    .where(eq(messages.id, messageId))
+    .limit(1);
+  if (!r) throw new MessagingError('Message not found');
+  if (r.m.channel !== 'whatsapp' || r.m.direction !== 'inbound' || !r.m.providerMessageId) throw new MessagingError('You can react to WhatsApp messages from the customer');
+  if (!isWindowOpen(r.lastInboundAt)) throw new MessagingError('The 24 hour window is closed. Send an approved template instead.');
+  try {
+    await (await whatsappSender(tx)).sendReaction({ orgId, messageId, to: r.address ?? '', target: r.m.providerMessageId, emoji });
+  } catch (e) {
+    throw new MessagingError(e instanceof Error ? e.message : 'WhatsApp did not take the reaction');
+  }
+  await setReaction(tx, messageId, 'us', emoji);
+  return { conversationId: r.m.conversationId };
+}
+
+async function setReaction(tx: Tx, messageId: string, who: 'customer' | 'us', emoji: string | null): Promise<void> {
+  const set = emoji ? sql`${messages.reactions} || jsonb_build_object(${who}::text, ${emoji.slice(0, 16)}::text)` : sql`${messages.reactions} - ${who}::text`;
+  await tx.update(messages).set({ reactions: set }).where(eq(messages.id, messageId));
+}
+
+/** A customer's reaction. Returns our message id, or throws MessageNotReadyError when the message is not here yet. */
+export async function applyReaction(tx: Tx, e: { provider: string; providerMessageId: string; emoji: string | null }): Promise<string> {
+  const [m] = await tx.select({ id: messages.id }).from(messages).where(and(eq(messages.provider, e.provider), eq(messages.providerMessageId, e.providerMessageId))).limit(1);
+  if (!m) throw new MessageNotReadyError(`No message ${e.providerMessageId} yet`);
+  await setReaction(tx, m.id, 'customer', e.emoji);
+  return m.id;
 }
 
 // ---------- receipts ----------

@@ -3,9 +3,9 @@ import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { ThreadData } from '../types';
-import { MessageBubble } from './message-bubble';
+import { MessageBubble, type BubbleActions } from './message-bubble';
 
-export function ThreadMessages({ thread, onOlder, className }: { thread: ThreadData | undefined; onOlder?: () => void; className?: string }) {
+export function ThreadMessages({ thread, onOlder, className, onReply, onReact }: { thread: ThreadData | undefined; onOlder?: () => void; className?: string } & BubbleActions) {
   const ref = React.useRef<HTMLDivElement>(null);
   const count = thread?.messages.length ?? 0;
   const lastId = thread?.messages[count - 1]?.id;
@@ -25,7 +25,7 @@ export function ThreadMessages({ thread, onOlder, className }: { thread: ThreadD
       ) : null}
       {thread && count === 0 ? <p className="text-center text-caption text-fg-muted">No messages yet. Start with a template.</p> : null}
       <ul className="flex flex-col gap-2" aria-live="polite">
-        {thread?.messages.map((m) => <MessageBubble key={m.id} m={m} />)}
+        {thread?.messages.map((m) => <MessageBubble key={m.id} m={m} onReply={onReply} onReact={onReact} />)}
       </ul>
     </div>
   );
