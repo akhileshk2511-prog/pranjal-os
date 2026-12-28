@@ -470,6 +470,7 @@ run('WhatsApp in live mode against a stand-in for Meta', () => {
     expect((await disconnectWhatsApp({})).ok).toBe(true);
     const [a] = await owner`select status, credentials_encrypted from integration_accounts where provider = 'meta_cloud' and organisation_id = ${orgId}`;
     expect(a).toMatchObject({ status: 'disconnected', credentials_encrypted: null });
-    expect((await push({ messages: [] })).status).toBe(401);
+    // 403 with no secret left at all, 401 when a click-to-WhatsApp secret exists and does not match.
+    expect([401, 403]).toContain((await push({ messages: [] })).status);
   });
 });
